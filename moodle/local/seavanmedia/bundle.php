@@ -13,7 +13,8 @@ if (!sam_download_allowed($id)) {
 
 $back = new moodle_url('/local/seavanmedia/downloads.php', ['id' => $id]);
 $folder = local_seavanmedia_folders()[$course->idnumber] ?? '';
-$inventory = $folder === '' ? [] : local_seavanmedia_files($folder);
+$inventory = $folder === '' ? [] : sam_download_inventory($course, local_seavanmedia_files($folder));
+$foldername = optional_param('folder', '', PARAM_RAW);
 $chapter = optional_param('chapter', '', PARAM_RAW);
 $mode = optional_param('mode', $chapter === '' ? 'course' : 'chapter', PARAM_ALPHA);
 $filename = 'course-' . $id . '.zip';
@@ -28,34 +29,35 @@ switch ($mode) {
         $files = array_filter($inventory, static fn($file) => $file['group'] === $chapter);
         $filename = 'course-' . $id . '-chapter-' . substr(hash('sha256', $chapter), 0, 8) . '.zip';
         break;
+    case 'folder':
+        if ($foldername === '') {
+            throw new moodle_exception('invalidrequest');
+        }
+        $files = sam_bundle_folder($inventory, $foldername);
+        $filename = 'course-' . $id . '-folder-' . substr(hash('sha256', $foldername), 0, 8) . '.zip';
+        break;
     case 'selected':
         if (!data_submitted()) {
             throw new moodle_exception('invalidrequest');
         }
-        $keys = optional_param_array('files', [], PARAM_ALPHANUM);
-        if (!$keys || count($keys) > 1000) {
-            throw new moodle_exception('bundlechoosefiles', 'local_seavanmedia', $back);
-        }
-        $selection = array_fill_keys($keys, true);
-        $files = array_intersect_key($inventory, $selection);
-        if (count($files) !== count($selection)) {
-            throw new moodle_exception('bundlestale', 'local_seavanmedia', $back);
-        }
+        $files = sam_bundle_selection($inventory, optional_param_array('files', [], PARAM_ALPHANUM), $back);
         $filename = 'course-' . $id . '-selected.zip';
         break;
     case 'part':
         $number = required_param('part', PARAM_INT);
         $revision = required_param('revision', PARAM_ALPHANUM);
-        if (!hash_equals(sam_bundle_revision($inventory), $revision)) {
+        $scope = $foldername === '' ? $inventory : sam_bundle_folder($inventory, $foldername);
+        if (!hash_equals(sam_bundle_revision($scope), $revision)) {
             throw new moodle_exception('bundlestale', 'local_seavanmedia', $back);
         }
-        $parts = sam_bundle_parts($inventory);
+        $parts = sam_bundle_parts($scope);
         $part = $parts[$number - 1] ?? null;
         if (!$part || $part['direct']) {
             throw new moodle_exception('invalidrequest');
         }
         $files = $part['files'];
-        $filename = sprintf('course-%d-part-%02d-of-%02d.zip', $id, $number, count($parts));
+        $suffix = $foldername === '' ? '' : '-folder-' . substr(hash('sha256', $foldername), 0, 8);
+        $filename = sprintf('course-%d%s-part-%02d-of-%02d.zip', $id, $suffix, $number, count($parts));
         break;
     default:
         throw new moodle_exception('invalidrequest');
@@ -111,4 +113,11 @@ try {
     $lock->release();
 }
 
+if (!sam_download_allowed($id) || count(sam_download_inventory($course, $files)) !== count($files)) {
+    send_file_not_found();
+}
+\local_seavanmedia\event\media_accessed::create([
+    'context' => context_course::instance($id),
+    'other' => ['filekey' => array_key_first($files), 'action' => 'download-bundle', 'mode' => $mode, 'files' => count($files)],
+])->trigger();
 send_temp_file($tmp, $filename);

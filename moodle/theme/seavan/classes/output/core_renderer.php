@@ -44,7 +44,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
             str_starts_with($path, '/mod/feedback/') => 'evaluation',
             $path === '/local/seavanmedia/enrolrequests.php' => !empty($params['manage']) ? 'manage' : 'mine',
             $path === '/local/seavanmedia/request.php' => !empty($params['contact']) ? 'mine' : 'library',
-            $path === '/local/seavanmedia/view.php' => 'library',
+            in_array($path, ['/local/seavanmedia/view.php', '/local/seavanmedia/downloads.php'], true) => 'library',
             str_starts_with($path, '/local/seavanmedia/') || $path === '/local/seavan/index.php' => 'manage',
             $path === '/admin/user.php' || ($path === '/user/editadvanced.php' && (int)($params['id'] ?? $USER->id) !== (int)$USER->id)
                 => 'users',

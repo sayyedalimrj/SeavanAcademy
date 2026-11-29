@@ -1,6 +1,7 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/integration.php');
+require_once(__DIR__ . '/downloadaccess.php');
 
 function local_seavanmedia_root(): string {
     return '/srv/seavan-courses';
@@ -30,9 +31,11 @@ function sam_root_for(string $folder): ?string {
     return null;
 }
 function sam_download_allowed(int $id): bool {
-    global $CFG;
+    global $CFG, $USER;
     if (!empty($CFG->seavanprotectedmedia)) {
-        return false;
+        return ($USER->id ?? 0) &&
+            (sam_download_request($id, (int)$USER->id)['status'] ?? '') === 'approved' &&
+            sam_download_enrolled($id, (int)$USER->id);
     }
     return get_config('local_seavanmedia','nodownload_'.$id)!=='1' ||
         has_capability('moodle/course:update',context_course::instance($id));
@@ -269,7 +272,10 @@ function local_seavanmedia_sync(?string $onlyid = null): array {
 }
 function local_seavanmedia_url(int $courseid,string $file='',bool $download=false): moodle_url {
     $params=['id'=>$courseid,'file'=>$file];
-    if ($download) { $params['download']=1; }
+    if ($download) {
+        $params['download'] = 1;
+        $params['sesskey'] = sesskey();
+    }
     return new moodle_url('/local/seavanmedia/file.php',$params);
 }
 function sam_playback_url(moodle_url $url, int $courseid, string $file, string $variant): moodle_url {

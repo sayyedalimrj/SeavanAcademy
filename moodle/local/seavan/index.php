@@ -48,6 +48,7 @@ $add('moodle/course:manageactivities','مدیریت آزمون‌ها','ساخت
 $add('moodle/course:manageactivities','ارزیابی استاد','ساخت فرم ۲۰ سؤالی و مشاهده نتایج','/local/seavanmedia/quizzes.php',['manage'=>1,'evaluation'=>1]);
 $add('moodle/site:config', 'ظاهر و فونت', 'بارگذاری ایران‌سنس دارای مجوز', '/admin/settings.php', ['section'=>'themesettingseavan']);
 $add('moodle/site:config', 'تنظیمات سامانه', 'افزونه‌ها، امنیت و تنظیمات اصلی مودل', '/admin/search.php');
+$add('moodle/site:config', 'درخواست‌های دانلود', 'تأیید یا لغو مجوز دانلود فیلم‌های هر فراگیر', '/local/seavanmedia/downloadrequests.php');
 $add('moodle/site:config', 'درخواست‌های عضویت', 'تأیید درخواست و ثبت‌نام در همان دورهٔ مودل', '/local/seavanmedia/enrolrequests.php', ['manage' => 1]);
 $add('moodle/competency:competencymanage', 'چارچوب شایستگی‌ها', 'مدل شایستگی و استاندارد مهارت‌های شغلی', '/admin/tool/lp/competencyframeworks.php');
 $add('moodle/competency:templatemanage', 'برنامه‌های یادگیری', 'الگوهای آموزشی برای افراد و گروه‌ها', '/admin/tool/lp/learningplans.php');
@@ -190,7 +191,7 @@ if ($view === 'manage') {
         ]],
         'کارکنان و دسترسی' => ['green', [
             'کاربران'=>'i/users', 'افزودن همکار'=>'i/users', 'افزودن گروهی کاربران'=>'i/enrolusers',
-            'گروه‌های آموزشی'=>'i/users', 'درخواست‌های عضویت'=>'i/checkedcircle',
+            'گروه‌های آموزشی'=>'i/users', 'درخواست‌های عضویت'=>'i/checkedcircle', 'درخواست‌های دانلود'=>'t/download',
         ]],
         'سنجش و توسعهٔ کارکنان' => ['violet', [
             'مدیریت آزمون‌ها'=>'i/grades', 'ارزیابی استاد'=>'i/checked', 'چارچوب شایستگی‌ها'=>'i/competencies',

@@ -45,6 +45,7 @@ $PAGE->requires->css('/local/seavanmedia/style.css');
 $PAGE->requires->js_call_amd('local_seavanmedia/player','init');
 $PAGE->requires->js(new moodle_url('/local/seavanmedia/checkpoint.js'));
 $protected = !empty($CFG->seavanprotectedmedia);
+$downloadallowed = sam_download_allowed($id);
 if ($protected) {
     $PAGE->requires->js_init_code("document.querySelector('.sam-player-wrap')?.addEventListener('contextmenu', event => event.preventDefault());");
 }
@@ -63,6 +64,10 @@ echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' =>
     'ارزیابی استاد', ['class' => 'btn btn-outline-primary']);
 
 echo html_writer::link(new moodle_url('/course/view.php', ['id' => $id]), 'صفحه دوره در مودل', ['class' => 'btn btn-outline-primary']);
+if ($downloadallowed || ($protected && sam_download_enrolled($id, (int)$USER->id))) {
+    echo html_writer::link(new moodle_url('/local/seavanmedia/downloads.php', ['id' => $id]),
+        $downloadallowed ? 'دانلود دوره' : 'درخواست دسترسی دانلود', ['class' => $downloadallowed ? 'btn btn-primary' : 'btn btn-outline-primary']);
+}
 if (has_capability('moodle/course:manageactivities', $ctx)) {
     echo html_writer::link(new moodle_url('/local/seavanmedia/checkpoints.php', ['id' => $id]), 'آزمون و نظرسنجی کنار ویدیو',
         ['class' => 'btn btn-outline-primary']);
@@ -158,12 +163,11 @@ if(in_array($f['kind'],['video','audio'],true)){
 
 }elseif($f['kind']==='pdf'){
     echo html_writer::tag('iframe','',['src'=>local_seavanmedia_url($id,$key)->out(false),'class'=>'sam-pdf','title'=>s($f['title']),'loading'=>'lazy']);
-}else{echo html_writer::div(sam_download_allowed($id) ? 'این فایل برای دانلود آماده است.' : 'دریافت این پیوست در این دوره غیرفعال است.', 'sam-muted');}
+}else{echo html_writer::div($downloadallowed ? 'این فایل برای دانلود آماده است.' : 'دریافت این پیوست در این دوره غیرفعال است.', 'sam-muted');}
 echo html_writer::tag('h2',s($f['title']),['class'=>'sam-title sam-after-player','dir'=>'auto']);
 echo html_writer::tag('p',s($f['group']),['class'=>'sam-muted sam-group']);
 echo html_writer::start_div('sam-tools sam-filetools');
-if (sam_download_allowed($id)) {
-    echo html_writer::link(new moodle_url('/local/seavanmedia/downloads.php', ['id' => $id]), 'دانلود دوره', ['class' => 'btn btn-primary']);
+if ($downloadallowed) {
     echo html_writer::link(local_seavanmedia_url($id, $key, true), 'دانلود این فایل', ['class' => 'btn btn-outline-primary']);
 }
 $keys=in_array($f['kind'],['video','audio'],true)?array_keys($videos):array_keys($files);$idx=array_search($key,$keys,true);

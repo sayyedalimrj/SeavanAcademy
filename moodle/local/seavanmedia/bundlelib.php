@@ -4,6 +4,7 @@ defined('MOODLE_INTERNAL') || die();
 
 const SEAVAN_BUNDLE_PART_BYTES = 2 * 1024 * 1024 * 1024;
 const SEAVAN_BUNDLE_MAX_BYTES = 20 * 1024 * 1024 * 1024;
+const SEAVAN_BUNDLE_SELECTION_MAX = 1000;
 const SEAVAN_BUNDLE_RESERVE_BYTES = 1024 * 1024 * 1024;
 
 /**
@@ -16,7 +17,7 @@ function sam_bundle_parts(array $files, int $target = SEAVAN_BUNDLE_PART_BYTES, 
     $bytes = 0;
     foreach ($files as $key => $file) {
         $size = $file['size'];
-        if ($filesinpart && $bytes + $size > $target) {
+        if ($filesinpart && ($bytes + $size > $target || count($filesinpart) === SEAVAN_BUNDLE_SELECTION_MAX)) {
             $parts[] = ['files' => $filesinpart, 'size' => $bytes, 'direct' => false];
             $filesinpart = [];
             $bytes = 0;
@@ -41,4 +42,25 @@ function sam_bundle_revision(array $files): string {
         $contents[] = $key . ':' . ($file['fingerprint'] ?? $key);
     }
     return hash('sha256', implode("\n", $contents));
+}
+
+/** Match the folder exactly and include its descendants, in the existing course order. */
+function sam_bundle_folder(array $files, string $folder): array {
+    return array_filter($files, static function($file) use ($folder) {
+        $dirname = dirname($file['rel']);
+        return $dirname === $folder || ($folder !== '.' && str_starts_with($dirname, $folder . '/'));
+    });
+}
+
+/** Validate the submitted file keys against the learner's visible archive. */
+function sam_bundle_selection(array $inventory, array $keys, moodle_url $back): array {
+    if (!$keys || count($keys) > SEAVAN_BUNDLE_SELECTION_MAX) {
+        throw new moodle_exception('bundlechoosefiles', 'local_seavanmedia', $back);
+    }
+    $selection = array_fill_keys($keys, true);
+    $files = array_intersect_key($inventory, $selection);
+    if (count($files) !== count($selection)) {
+        throw new moodle_exception('bundlestale', 'local_seavanmedia', $back);
+    }
+    return $files;
 }

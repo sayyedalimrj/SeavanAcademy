@@ -1,7 +1,7 @@
 name: Native Windows Moodle
 on:
   push:
-    branches: [release/windows-native, release/windows-patch-1.4]
+    branches: [release/windows-native, release/windows-patch-1.5]
   workflow_dispatch:
 
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.4' && '["1.2","1.3"]' || '["1.2"]') }}
+        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.5' && '["1.2","1.4"]' || '["1.2"]') }}
     defaults:
       run:
         shell: powershell
@@ -43,12 +43,14 @@ jobs:
           Write-Output "::add-mask::$secret"
           Add-Content $env:GITHUB_ENV "SEAVAN_TEST_PASSWORD=$secret"
       - name: Build patch and stage original installed files
-        if: github.ref_name == 'release/windows-patch-1.4'
+        if: github.ref_name == 'release/windows-patch-1.5'
         working-directory: Seavan Academy
         run: |
           git fetch --depth 1 origin 136196ebbd75f41a14963296eae285a854fdd7df
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git fetch --depth 1 origin 34781d5cb5b4d1dc80261b00ca0471b022f827f6
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git fetch --depth 1 origin 64bdda2922b97e5dc25a24d8cfb340749ed39ef6
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python patch-windows/build.py "$env:RUNNER_TEMP/patch.zip" --stage-base '${{ matrix.base }}'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -88,10 +90,10 @@ jobs:
           $fixture = & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/security-fixture.php
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $fixture | Set-Content -Encoding Ascii "$env:RUNNER_TEMP/seavan-fixture.json"
-          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.4') {
+          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.5') {
               & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/patch-learner.php
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cmd.exe /d /c 'SeavanAcademy_Patch_1.4\APPLY-PATCH.cmd -AcademyPath "."'
+              cmd.exe /d /c 'SeavanAcademy_Patch_1.5\APPLY-PATCH.cmd -AcademyPath "."'
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File windows-native/academy.ps1 -Action Start -NoBrowser
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -99,24 +101,30 @@ jobs:
           python tests/protected-playback.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify evaluation, zero-percent reporting and quiz access
-        if: github.ref_name == 'release/windows-patch-1.4'
+        if: github.ref_name == 'release/windows-patch-1.5'
         working-directory: Seavan Academy
         run: |
           python tests/windows-patch.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check native Moodle appearance on desktop and phone
-        if: github.ref_name == 'release/windows-patch-1.4'
+        if: github.ref_name == 'release/windows-patch-1.5'
         working-directory: Seavan Academy
         run: |
           python tests/windows-ui.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.ref_name == 'release/windows-patch-1.4'
+        if: github.ref_name == 'release/windows-patch-1.5'
         with:
           name: academy-appearance-${{ matrix.base }}
           path: |
             Seavan Academy/seavan-management.png
             Seavan Academy/seavan-user-form.png
+      - name: Verify download requests, Moodle grants, archive bytes and revocation
+        if: github.ref_name == 'release/windows-patch-1.5'
+        working-directory: Seavan Academy
+        run: |
+          python tests/windows-downloads.py "$env:RUNNER_TEMP/seavan-fixture.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Restart and verify persisted password
         working-directory: Seavan Academy
         run: |

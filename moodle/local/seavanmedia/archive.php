@@ -63,8 +63,9 @@ foreach($courses as $c){
     if($folder&&str_starts_with($folder,$CFG->dataroot.'/seavan-uploads/')){$choices[$c->id]=$c->fullname;}
     $protected = !empty($CFG->seavanprotectedmedia);
     $blocked = $protected || get_config('local_seavanmedia','nodownload_'.$c->id)==='1';
-    $button=$protected ? '' : $OUTPUT->single_button(new moodle_url('/local/seavanmedia/archive.php',['id'=>$c->id,'action'=>'policy','blocked'=>$blocked?0:1,'sesskey'=>sesskey()]),$blocked?'فعال کردن دانلود':'غیرفعال کردن دانلود','post');
-    if($section==='courses'){$table->data[]=[s($c->fullname),html_writer::tag('span',$folder?'متصل':'قطع یا نامشخص',['class'=>'sa-status '.($folder?'sa-ok':'sa-warn')]),html_writer::tag('span',$blocked?'ممنوع':'مجاز',['class'=>'sa-status '.($blocked?'sa-warn':'sa-ok')]).$button,html_writer::div(
+    $button=$protected ? html_writer::link(new moodle_url('/local/seavanmedia/downloadrequests.php', ['course' => $c->id]),
+        'درخواست‌ها و مجوزها', ['class' => 'btn btn-link']) : $OUTPUT->single_button(new moodle_url('/local/seavanmedia/archive.php',['id'=>$c->id,'action'=>'policy','blocked'=>$blocked?0:1,'sesskey'=>sesskey()]),$blocked?'فعال کردن دانلود':'غیرفعال کردن دانلود','post');
+    if($section==='courses'){$table->data[]=[s($c->fullname),html_writer::tag('span',$folder?'متصل':'قطع یا نامشخص',['class'=>'sa-status '.($folder?'sa-ok':'sa-warn')]),html_writer::tag('span',$protected ? 'با تأیید مدیر' : ($blocked ? 'ممنوع' : 'مجاز'),['class'=>'sa-status '.($blocked?'sa-warn':'sa-ok')]).$button,html_writer::div(
         html_writer::link(new moodle_url('/course/edit.php',['id'=>$c->id]),'ویرایش و کاور') .
         html_writer::link(new moodle_url('/user/index.php',['id'=>$c->id]),'ثبت‌نام و دسترسی کاربران') .
         html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php',['id'=>$c->id]),'آزمون‌های دوره') .
@@ -73,7 +74,7 @@ foreach($courses as $c){
 }
 if($section==='courses'){
 if($table->data){echo html_writer::div(html_writer::table($table),'table-responsive');}else{echo html_writer::div('هنوز دوره‌ای در آرشیو ثبت نشده است.','seavan-empty');}
-echo html_writer::tag('p', !empty($CFG->seavanprotectedmedia) ? 'دانلود و ZIP از سمت سرور برای همه حساب‌ها بسته است.' : 'مجوز دانلود فایل و ZIP کارکنان در همین صفحه قابل تنظیم است.');
+echo html_writer::tag('p', !empty($CFG->seavanprotectedmedia) ? 'فرایند درخواست و تأیید، دانلود دوره را برای هر فراگیر جداگانه فعال می‌کند.' : 'مجوز دانلود فایل و ZIP کارکنان در همین صفحه قابل تنظیم است.');
 }
 if($section==='upload'){
 echo html_writer::tag('h3','بارگذاری مستقیم');
