@@ -1,7 +1,7 @@
 name: Native Windows Moodle
 on:
   push:
-    branches: [release/windows-native, release/windows-patch-1.7]
+    branches: [release/windows-native, release/windows-patch-1.7.1]
   workflow_dispatch:
 
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.7' && '["1.2","1.6"]' || '["1.2"]') }}
+        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.7.1' && '["1.2","1.7"]' || '["1.2"]') }}
     defaults:
       run:
         shell: powershell
@@ -43,7 +43,7 @@ jobs:
           Write-Output "::add-mask::$secret"
           Add-Content $env:GITHUB_ENV "SEAVAN_TEST_PASSWORD=$secret"
       - name: Build patch and stage original installed files
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           git fetch --depth 1 origin 136196ebbd75f41a14963296eae285a854fdd7df
@@ -55,6 +55,8 @@ jobs:
           git fetch --depth 1 origin 89d865bc1cb15c813cef6e3cc2784a7c48af11e3
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git fetch --depth 1 origin e46a177d2edb01396ba5fc4e02587760b6c18657
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git fetch --depth 1 origin c1c6a396c8c1aa48d23ca4b6fed8261dab0b4664
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python patch-windows/build.py "$env:RUNNER_TEMP/patch.zip" --stage-base '${{ matrix.base }}'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -96,49 +98,64 @@ jobs:
           $fixture = & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/security-fixture.php
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $fixture | Set-Content -Encoding Ascii "$env:RUNNER_TEMP/seavan-fixture.json"
-          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.7') {
+          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.7.1') {
               & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/patch-learner.php
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cmd.exe /d /c 'SeavanAcademy_Patch_1.7\APPLY-PATCH.cmd -AcademyPath "."'
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $patch = Join-Path (Get-Location).Path 'SeavanAcademy_Patch_1.7.1'
+              if ('${{ matrix.base }}' -eq '1.2') {
+                  Copy-Item -Path (Join-Path $patch '*') -Destination (Get-Location).Path -Recurse -Force
+                  $patch = (Get-Location).Path
+              }
+              # Reproduce the user's double-click, without supplying an installation path.
+              Push-Location -LiteralPath $patch
+              try {
+                  cmd.exe /d /c 'echo.|APPLY-PATCH.cmd'
+                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+                  cmd.exe /d /c 'echo.|APPLY-PATCH.cmd'
+                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              } finally {
+                  Pop-Location
+              }
+              $installedRevision = (Get-Content -LiteralPath RELEASE-COMMIT.txt -Raw).Trim()
+              if ($installedRevision -ne '${{ github.sha }}') { throw "Patch did not update release marker: $installedRevision" }
               & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File windows-native/academy.ps1 -Action Start -NoBrowser
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           python tests/protected-playback.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify long media seeking in Chromium and Firefox
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           python tests/windows-media-browsers.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify evaluation, zero-percent reporting and quiz access
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           python tests/windows-patch.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check native Moodle appearance on desktop and phone
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           python tests/windows-ui.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         with:
           name: academy-appearance-${{ matrix.base }}
           path: |
             Seavan Academy/seavan-management.png
             Seavan Academy/seavan-user-form.png
       - name: Verify download requests, Moodle grants, archive bytes and revocation
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           python tests/windows-downloads.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify Moodle private messages, group visibility, notifications and CSV
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         working-directory: Seavan Academy
         run: |
           $env:SEAVAN_NATIVE_STATE = Join-Path (Get-Location).Path 'local-data'
@@ -150,7 +167,7 @@ jobs:
           & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/communications-fixture.php --verify
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.ref_name == 'release/windows-patch-1.7'
+        if: github.ref_name == 'release/windows-patch-1.7.1'
         with:
           name: academy-messaging-${{ matrix.base }}
           path: |

@@ -1,24 +1,48 @@
-param([string]$AcademyPath = (Split-Path -Parent $PSScriptRoot))
+param([string]$AcademyPath)
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
-$root = (Get-Item -LiteralPath $AcademyPath).FullName
+$manifestPath = Join-Path $PSScriptRoot 'manifest.json'
+$payload = Join-Path $PSScriptRoot 'payload'
+if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf) -or !(Test-Path -LiteralPath $payload -PathType Container)) {
+    throw 'The patch is incomplete. Extract all files from the ZIP before running APPLY-PATCH.cmd.'
+}
+
+function Test-AcademyFolder([string]$Path) {
+    return (Test-Path -LiteralPath (Join-Path $Path 'START.cmd') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $Path 'windows-native/academy.ps1') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $Path 'RELEASE-COMMIT.txt') -PathType Leaf)
+}
+
+if ($AcademyPath) {
+    $root = (Get-Item -LiteralPath $AcademyPath).FullName
+    if (!(Test-AcademyFolder $root)) {
+        throw "No Seavan Academy Windows installation at: $root"
+    }
+} else {
+    $folder = Get-Item -LiteralPath $PSScriptRoot
+    while ($null -ne $folder -and !(Test-AcademyFolder $folder.FullName)) {
+        $folder = $folder.Parent
+    }
+    if ($null -eq $folder) {
+        throw 'Put the extracted patch folder inside the folder containing START.cmd and RELEASE-COMMIT.txt, then run APPLY-PATCH.cmd again.'
+    }
+    $root = $folder.FullName
+}
+Write-Host "Seavan Academy folder: $root"
 $launcher = Join-Path $root 'windows-native/academy.ps1'
 $revisionFile = Join-Path $root 'RELEASE-COMMIT.txt'
-if (!(Test-Path -LiteralPath $launcher -PathType Leaf) -or !(Test-Path -LiteralPath $revisionFile -PathType Leaf)) {
-    throw 'Extract the patch folder next to START.cmd inside the Seavan Academy installation.'
-}
-$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'manifest.json') -Raw | ConvertFrom-Json
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $current = (Get-Content -LiteralPath $revisionFile -Raw).Trim()
 $baseIndex = [Array]::IndexOf([string[]]$manifest.bases, $current)
 if ($baseIndex -lt 0 -and $current -ne $manifest.release) {
-    throw "This patch requires Seavan Academy 1.2, 1.3, 1.4, 1.5 or 1.6 Windows Native. Found release $current."
+    throw "This patch requires Seavan Academy 1.2 through 1.7 Windows Native. Found release $current."
 }
 $changed = @()
 foreach ($file in $manifest.files) {
     if ($file.path -cnotmatch '^moodle/(?:course/view[.]php|(?:local/seavan(?:media)?/|theme/seavan/)[a-z0-9_/-]+[.](?:php|css|js|mustache))$' -and $file.path -cnotin @('windows-native/academy.ps1', 'windows-native/moodle-config.php')) {
         throw "Unexpected patch path: $($file.path)"
     }
-    $source = Join-Path (Join-Path $PSScriptRoot 'payload') $file.path
+    $source = Join-Path $payload $file.path
     $target = Join-Path $root $file.path
     if ((Get-FileHash -LiteralPath $source).Hash -ne $file.after) {
         throw "The patch file failed integrity verification: $($file.path)"
@@ -32,7 +56,7 @@ foreach ($file in $manifest.files) {
     $changed += @{path = $file.path; before = $file.before[$baseIndex]; after = $file.after}
 }
 if (!$changed.Count -and $current -eq $manifest.release) {
-    Write-Host 'Seavan Academy 1.7 patch is already installed.'
+    Write-Host 'Seavan Academy 1.7.1 patch is already installed.'
     exit 0
 }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Action Stop
@@ -51,13 +75,13 @@ try {
             throw 'Seavan Academy started again. Stop it before retrying the patch.'
         }
     }
-    $backup = Join-Path $root ('patch-backups/1.7-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
+    $backup = Join-Path $root ('patch-backups/1.7.1-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
     [void][IO.Directory]::CreateDirectory($backup)
     Copy-Item -LiteralPath $revisionFile -Destination (Join-Path $backup 'RELEASE-COMMIT.txt')
     $applied = @()
     try {
         foreach ($file in $changed) {
-            $source = Join-Path (Join-Path $PSScriptRoot 'payload') $file.path
+            $source = Join-Path $payload $file.path
             $target = Join-Path $root $file.path
             if ($file.before) {
                 $saved = Join-Path $backup $file.path
@@ -85,4 +109,4 @@ try {
 } finally {
     if ($guard) { $guard.Dispose() }
 }
-Write-Host 'Seavan Academy 1.7 patch installed. Open START.cmd.'
+Write-Host 'Seavan Academy 1.7.1 patch installed. Open START.cmd.'
