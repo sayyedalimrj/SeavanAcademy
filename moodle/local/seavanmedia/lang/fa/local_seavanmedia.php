@@ -24,3 +24,6 @@ $string['bundletoolarge'] = 'حجم فایل ZIP از ۲۰ گیبی‌بایت �
 $string['bundlebusy'] = 'سامانه در حال آماده‌سازی فایل ZIP دیگری است. کمی بعد دوباره تلاش کنید.';
 $string['bundledisk'] = 'فضای موقت سرور برای این ZIP کافی نیست. بخش کوچک‌تری را انتخاب کنید.';
 $string['bundlefailed'] = 'ساخت فایل ZIP انجام نشد. صفحه را تازه کنید و دوباره تلاش کنید.';
+
+$string['messageprovider:downloadrequest'] = 'درخواست دانلود دوره';
+$string['messageprovider:accessdecision'] = 'نتیجهٔ درخواست دسترسی به دوره';

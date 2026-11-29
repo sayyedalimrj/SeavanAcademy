@@ -467,3 +467,127 @@ body.sa-dark {
     .sa-workspace .sa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sa-workspace .sa-metrics .sa-metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* The full-page Moodle inbox and the compact drawer share the Academy palette. */
+#page-message-index.sa-native #page-header {
+    display: block;
+}
+#page-message-index.sa-native #region-main,
+#page-message-index.sa-native #region-main > [role="main"] {
+    height: auto;
+}
+#page-message-index.sa-native #region-main {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+#page-message-index.sa-native .message-app.main {
+    height: clamp(27rem, 100dvh - 13.5rem, 56rem);
+    background: var(--sa-paper) !important;
+    border: 1px solid var(--sa-border) !important;
+    border-radius: 1rem;
+    box-shadow: var(--sa-shadow);
+}
+#page-message-index.sa-native .message-app.main > .container-fluid {
+    padding: 0;
+}
+#page-message-index.sa-native .conversationcontainer > div {
+    background: var(--sa-paper);
+    border-color: var(--sa-border) !important;
+    border-start-start-radius: 1rem;
+    border-end-start-radius: 1rem;
+}
+#page-message-index.sa-native .conversationcontainer .section {
+    max-height: 100%;
+}
+#page-message-index.sa-native .message-app.main :is(.row, .conversationcontainer, .col-8) {
+    min-width: 0;
+}
+#page-message-index.sa-native .message-app.main .panel-header-container > div:not(.hidden) {
+    padding: .7rem .6rem !important;
+}
+.sa-native .message-app,
+.sa-workspace .message-app {
+    --sa-message-sent: #d9eee2;
+    --sa-message-received: #fff;
+    color: var(--sa-ink);
+    background: var(--sa-bg);
+}
+.sa-dark .message-app {
+    --sa-message-sent: #244d3e;
+    --sa-message-received: #1c352c;
+}
+.message-app :is(.header-container, .footer-container, .card-header, .list-group-item, .bg-white) {
+    color: var(--sa-ink);
+    background-color: var(--sa-paper) !important;
+    border-color: var(--sa-border) !important;
+}
+.message-app :is(.border-top, .border-bottom, .border-end) {
+    border-color: var(--sa-border) !important;
+}
+.message-app :is(.list-group-item:hover, .list-group-item:focus-visible, .list-group-item.active) {
+    color: var(--sa-ink);
+    background-color: var(--sa-soft) !important;
+}
+.message-app .body-container [data-region="view-conversation"] {
+    background: var(--sa-bg);
+}
+.message-app .body-container .message {
+    border: 1px solid var(--sa-border);
+    border-radius: .85rem !important;
+    padding-block: .58rem !important;
+    padding-inline: .78rem !important;
+    color: var(--sa-ink);
+}
+.message-app .body-container .message.send {
+    background-color: var(--sa-message-sent);
+    border-end-end-radius: .24rem !important;
+}
+.message-app .body-container .message.received {
+    background-color: var(--sa-message-received);
+    border-end-start-radius: .24rem !important;
+}
+.message-app .message .tail {
+    display: none;
+}
+.message-app :is(.day, .message.send .time, .message.received .time) {
+    color: var(--sa-muted);
+}
+.message-app :is([data-region="text-container"], [data-region="text-container"] a) {
+    overflow-wrap: anywhere;
+}
+.message-app [data-region="text-container"] a {
+    color: var(--sa-link);
+    text-decoration: underline;
+}
+.dir-rtl .message-app .footer-container textarea {
+    direction: rtl;
+    text-align: start;
+}
+.message-app [data-action="send-message"] {
+    display: inline-grid;
+    place-items: center;
+    align-self: end;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: .75rem;
+    color: var(--sa-on-primary);
+    background: var(--sa-primary);
+}
+.message-app [data-action="send-message"]:is(:hover, :focus-visible) {
+    color: var(--sa-on-primary);
+    background: var(--sa-primary);
+    box-shadow: 0 0 0 3px var(--sa-border);
+}
+.dir-rtl .message-app [data-action="send-message"] .icon {
+    transform: scaleX(-1);
+}
+@media (max-width: 767.98px) {
+    #page-message-index.sa-native .message-app.main {
+        height: clamp(25rem, 100dvh - 13rem, 48rem);
+    }
+    .message-app .footer-container textarea {
+        font-size: 1rem;
+    }
+}

@@ -11,8 +11,9 @@ BASES = {
     '1.2': '136196ebbd75f41a14963296eae285a854fdd7df',
     '1.3': '34781d5cb5b4d1dc80261b00ca0471b022f827f6',
     '1.4': '64bdda2922b97e5dc25a24d8cfb340749ed39ef6',
+    '1.5': '89d865bc1cb15c813cef6e3cc2784a7c48af11e3',
 }
-FOLDER = 'SeavanAcademy_Patch_1.5'
+FOLDER = 'SeavanAcademy_Patch_1.6'
 FILES = tuple(subprocess.check_output([
     'git', 'diff', '--name-only', '--diff-filter=AM', BASES['1.2'], 'HEAD', '--',
     'moodle/course/view.php', 'moodle/local/seavan', 'moodle/local/seavanmedia',

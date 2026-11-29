@@ -1,6 +1,7 @@
 <?php
 // Seavan Academy, GPL v3 or later.
 defined('MOODLE_INTERNAL') || die();
+require_once(__DIR__ . '/accessnotification.php');
 
 /** The Moodle preference stores one approval record per learner and course. */
 function sam_download_preference(int $courseid): string {
@@ -28,7 +29,7 @@ function sam_download_enrolled(int $courseid, int $userid): bool {
 
 /** Change the request under a lock so two managers cannot race a decision. */
 function sam_set_download_request(stdClass $course, int $userid, string $action, string $note = ''): void {
-    global $USER;
+    global $USER, $DB;
 
     $manager = $action !== 'request';
     if ($manager) {
@@ -67,6 +68,17 @@ function sam_set_download_request(stdClass $course, int $userid, string $action,
         set_user_preference($preference, json_encode($current, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $userid);
     } finally {
         $lock->release();
+    }
+    if ($manager) {
+        $recipient = $DB->get_record('user', ['id' => $userid, 'deleted' => 0, 'suspended' => 0]);
+        if ($recipient) {
+            $label = sam_download_status_labels()[$current['status']];
+            sam_access_notification('accessdecision', $recipient, 'درخواست دانلود ' . $course->fullname . ' · ' . $label,
+                new moodle_url('/local/seavanmedia/downloads.php', ['id' => $course->id]), 'وضعیت دسترسی دانلود');
+        }
+    } else if ($recipient = get_admin()) {
+        sam_access_notification('downloadrequest', $recipient, 'درخواست دانلود دورهٔ ' . $course->fullname,
+            new moodle_url('/local/seavanmedia/downloadrequests.php', ['course' => $course->id]), 'بررسی درخواست‌های دانلود');
     }
 }
 

@@ -54,6 +54,10 @@ $add('moodle/competency:competencymanage', 'چارچوب شایستگی‌ها',
 $add('moodle/competency:templatemanage', 'برنامه‌های یادگیری', 'الگوهای آموزشی برای افراد و گروه‌ها', '/admin/tool/lp/learningplans.php');
 $add('moodle/badges:manageglobalsettings', 'نشان‌های آموزشی', 'صدور نشان برای دستاوردهای آموزشی', '/badges/index.php', ['type'=>1]);
 $add('moodle/reportbuilder:edit', 'گزارش‌ساز', 'گزارش‌های سفارشی برای آموزش سازمانی', '/reportbuilder/index.php');
+$add('moodle/user:update', 'اقدام گروهی روی کاربران', 'انتخاب کارکنان و اجرای عملیات گروهی مودل', '/admin/user/user_bulk.php');
+$add('moodle/site:config', 'تنظیمات پیام‌رسان', 'سیاست پیام‌رسانی، دسترسی و اعلان‌های مودل', '/admin/settings.php', ['section' => 'messages']);
+$add('moodle/site:config', 'انجمن‌های سازمانی', 'اطلاعیه‌ها و انجمن‌های عمومی سامانه', '/mod/forum/index.php', ['id' => SITEID]);
+$add('moodle/site:config', 'وظایف زمان‌بندی‌شده', 'بررسی اجرای کارهای دوره‌ای مودل', '/admin/tool/task/scheduledtasks.php');
 if ($view === 'manage' && has_capability('moodle/site:config', $context) && (int)(get_admin()->id ?? 0) === (int)$USER->id) {
     $add('moodle/site:config', 'درخواست‌های آموزش', 'خواندن درخواست‌های کارکنان و پاسخ در Moodle', '/local/seavanmedia/requests.php');
 }
@@ -122,10 +126,10 @@ if ($view==='mine' && $query==='' && !$categoryid && !$favonly) {
     echo $tile(new moodle_url('/local/seavanmedia/quizzes.php'), 'آزمون‌ها', 'آزمون‌های دوره‌های من', 'i/course', true);
     echo $tile(new moodle_url('/grade/report/overview/index.php'), 'کارنامهٔ من', 'نمرات مودل به تفکیک دوره', 'i/grades', true);
     if (!empty($CFG->messaging) && has_capability('moodle/site:sendmessage', $context)) {
-        echo $tile(new moodle_url('/message/index.php'), 'پیام‌ها', 'گفتگو و جست‌وجوی همکاران', 'i/sendmessage', true);
+        echo $tile(new moodle_url('/message/index.php'), 'پیام‌رسان', 'گفت‌وگوی خصوصی، گروهی و جست‌وجوی همکاران', 'i/sendmessage', true);
     }
     $administrator = get_admin();
-    if ($administrator && $administrator->id != $USER->id) {
+    if ($administrator && !$administrator->suspended && $administrator->id != $USER->id) {
         $canmessage = !empty($CFG->messaging) && \core_message\api::can_send_message($administrator->id, $USER->id);
         $contact = $canmessage ? new moodle_url('/message/index.php', ['id' => $administrator->id]) :
             new moodle_url('/local/seavanmedia/request.php', ['contact' => 1]);
@@ -197,12 +201,16 @@ if ($view === 'manage') {
             'مدیریت آزمون‌ها'=>'i/grades', 'ارزیابی استاد'=>'i/checked', 'چارچوب شایستگی‌ها'=>'i/competencies',
             'برنامه‌های یادگیری'=>'i/course', 'نشان‌های آموزشی'=>'i/badge',
         ]],
+        'ارتباطات سازمانی' => ['green', [
+            'تنظیمات پیام‌رسان'=>'i/sendmessage', 'انجمن‌های سازمانی'=>'i/notifications',
+            'اقدام گروهی روی کاربران'=>'i/users',
+        ]],
         'گزارش‌ها' => ['amber', [
             'گزارش تماشای افراد'=>'i/report', 'گزارش فعالیت'=>'i/report', 'گزارش‌ساز'=>'i/report',
         ]],
         'سامانه و نگهداری' => ['slate', [
             'سلامت سرور'=>'i/settings', 'سلامت کتابخانه'=>'i/folder', 'صف پردازش'=>'i/course',
-            'ظاهر و فونت'=>'i/settings', 'تنظیمات سامانه'=>'i/settings',
+            'ظاهر و فونت'=>'i/settings', 'تنظیمات سامانه'=>'i/settings', 'وظایف زمان‌بندی‌شده'=>'i/calendar',
         ]],
     ];
     $actionsbylabel = array_column($actions, null, 0);

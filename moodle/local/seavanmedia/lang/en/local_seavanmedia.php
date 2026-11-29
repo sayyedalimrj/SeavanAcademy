@@ -24,3 +24,6 @@ $string['bundletoolarge'] = 'This ZIP would exceed 20 GiB. Download by chapter, 
 $string['bundlebusy'] = 'Another ZIP is being prepared. Try again in a moment.';
 $string['bundledisk'] = 'The server has insufficient temporary space for this ZIP. Try a smaller part.';
 $string['bundlefailed'] = 'The server could not create this ZIP. Refresh the page and try again.';
+
+$string['messageprovider:downloadrequest'] = 'Course download requests';
+$string['messageprovider:accessdecision'] = 'Course access decisions';

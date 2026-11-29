@@ -64,6 +64,8 @@ echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' =>
     'ارزیابی استاد', ['class' => 'btn btn-outline-primary']);
 
 echo html_writer::link(new moodle_url('/course/view.php', ['id' => $id]), 'صفحه دوره در مودل', ['class' => 'btn btn-outline-primary']);
+echo html_writer::link(new moodle_url('/local/seavanmedia/communication.php', ['id' => $id]),
+    'ارتباطات دوره', ['class' => 'btn btn-outline-primary']);
 if ($downloadallowed || ($protected && sam_download_enrolled($id, (int)$USER->id))) {
     echo html_writer::link(new moodle_url('/local/seavanmedia/downloads.php', ['id' => $id]),
         $downloadallowed ? 'دانلود دوره' : 'درخواست دسترسی دانلود', ['class' => $downloadallowed ? 'btn btn-primary' : 'btn btn-outline-primary']);

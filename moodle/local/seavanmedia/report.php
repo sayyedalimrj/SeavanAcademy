@@ -9,6 +9,7 @@ require_capability('report/log:view', $context);
 $url = new moodle_url('/local/seavanmedia/report.php');
 $courseid = optional_param('course', 0, PARAM_INT);
 $userid = optional_param('user', 0, PARAM_INT);
+$export = optional_param('export', false, PARAM_BOOL);
 $page = max(0, optional_param('page', 0, PARAM_INT));
 $historypage = max(0, optional_param('historypage', 0, PARAM_INT));
 $pagesize = 50;
@@ -29,6 +30,57 @@ $names = \core_user\fields::for_name()->get_required_fields();
 $personlink = static function(int $id, string $label) use ($courseurl): string {
     return html_writer::link(new moodle_url($courseurl, ['user' => $id]), s($label));
 };
+$rows = null;
+if ($course) {
+    $ctx = context_course::instance($courseid);
+    $allfiles = local_seavanmedia_course_files($course);
+    $sessions = array_filter($allfiles, static fn($file) => in_array($file['kind'], ['video', 'audio'], true));
+    $rows = static function(int $offset, int $limit) use ($DB, $ctx, $names, $courseid, $sessions): array {
+        $fields = 'u.id,' . implode(',', array_map(static fn($field) => 'u.' . $field, $names));
+        $participants = get_enrolled_users($ctx, '', 0, $fields, 'u.lastname, u.firstname, u.id', $offset, $limit);
+        $stats = [];
+        if ($participants && $sessions) {
+            [$insql, $inparams] = $DB->get_in_or_equal(array_keys($participants));
+            $records = $DB->get_recordset_select('local_seavanmedia_progress', "courseid = ? AND userid $insql",
+                array_merge([$courseid], $inparams), '', 'userid,filekey,percent');
+            try {
+                foreach ($records as $record) {
+                    if (isset($sessions[$record->filekey])) {
+                        $stats[$record->userid] = ($stats[$record->userid] ?? 0) + max(0, min(100, (int)$record->percent));
+                    }
+                }
+            } finally {
+                $records->close();
+            }
+        }
+
+        $results = [];
+        foreach ($participants as $person) {
+            $results[] = [$person, $sessions ? round(($stats[$person->id] ?? 0) / count($sessions), 1) : null];
+        }
+        return $results;
+    };
+}
+if ($export) {
+    if (!$rows || $userid || !data_submitted()) {
+        throw new moodle_exception('invalidrequest');
+    }
+    require_sesskey();
+    $iter = static function() use ($rows, $sessions): Generator {
+        $size = 200;
+        for ($offset = 0; $batch = $rows($offset, $size); $offset += $size) {
+            foreach ($batch as [$person, $percent]) {
+                yield ['name' => fullname($person), 'percentage' => $percent, 'sessions' => count($sessions)];
+            }
+            if (count($batch) < $size) {
+                return;
+            }
+        }
+    };
+    \core\dataformat::download_data('seavan-watch-course-' . $courseid, 'csv',
+        ['name' => 'فراگیر', 'percentage' => 'درصد تماشای دوره', 'sessions' => 'تعداد جلسه‌ها'], $iter());
+    exit;
+}
 echo $OUTPUT->header();
 echo html_writer::start_div('seavan-shell');
 echo html_writer::div(html_writer::link(new moodle_url('/local/seavan/index.php', ['view' => 'manage']), 'بازگشت به مدیریت'), 'sa-admin-back');
@@ -53,35 +105,18 @@ if (!$course) {
         html_writer::div('هنوز دوره‌ای در کتابخانه ثبت نشده است.', 'seavan-empty');
     echo $OUTPUT->paging_bar($total, $page, $pagesize, $url);
 } else {
-    $ctx = context_course::instance($courseid);
-    $allfiles = local_seavanmedia_course_files($course);
-    $sessions = array_filter($allfiles, static fn($file) => in_array($file['kind'], ['video', 'audio'], true));
     echo html_writer::link($url, 'همه دوره‌ها', ['class' => 'sa-subtle-link']);
     echo html_writer::tag('h2', format_string($course->fullname), ['class' => 'seavan-section']);
     if (!$userid) {
         echo html_writer::tag('p',
             'درصد هر فراگیر میانگین درصد تماشای تمام جلسه‌های فعلی دوره است. هر جلسه وزن برابر دارد و جلسهٔ شروع‌نشده صفر است.',
             ['class' => 'seavan-note']);
+        echo $OUTPUT->single_button(new moodle_url($courseurl, ['export' => 1]), 'دانلود گزارش CSV', 'post');
         $total = count_enrolled_users($ctx);
-        $fields = 'u.id,' . implode(',', array_map(static fn($field) => 'u.' . $field, $names));
-        $participants = get_enrolled_users($ctx, '', 0, $fields, null, $page * $pagesize, $pagesize);
-        $stats = [];
-        if ($participants && $sessions) {
-            [$insql, $inparams] = $DB->get_in_or_equal(array_keys($participants));
-            $records = $DB->get_recordset_select('local_seavanmedia_progress', "courseid = ? AND userid $insql",
-                array_merge([$courseid], $inparams), '', 'userid,filekey,percent');
-            foreach ($records as $record) {
-                if (isset($sessions[$record->filekey])) {
-                    $stats[$record->userid] = ($stats[$record->userid] ?? 0) + max(0, min(100, (int)$record->percent));
-                }
-            }
-            $records->close();
-        }
         $summary = new html_table();
         $summary->head = ['فراگیر', 'درصد تماشای دوره'];
-        foreach ($participants as $person) {
-            $percent = $sessions ? round(($stats[$person->id] ?? 0) / count($sessions), 1) . '٪' : '—';
-            $summary->data[] = [$personlink($person->id, fullname($person)), $percent];
+        foreach ($rows($page * $pagesize, $pagesize) as [$person, $percent]) {
+            $summary->data[] = [$personlink($person->id, fullname($person)), $percent === null ? '—' : $percent . '٪'];
         }
         echo $summary->data ? html_writer::div(html_writer::table($summary), 'table-responsive sa-watching-summary') :
             html_writer::div('فراگیری در این دوره ثبت‌نام نشده است.', 'seavan-empty');

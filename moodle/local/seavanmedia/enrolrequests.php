@@ -2,6 +2,7 @@
 require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/enrollib.php');
 require_once(__DIR__ . '/integration.php');
+require_once(__DIR__ . '/accessnotification.php');
 
 require_login(null, false);
 $system = context_system::instance();
@@ -77,7 +78,12 @@ if (data_submitted()) {
     } finally {
         $lock->release();
     }
-    redirect($manage ? $base : $url, 'درخواست ثبت شد.');
+    if ($manage) {
+        $label = $action === 'approve' ? 'تأیید شد' : 'رد شد';
+        sam_access_notification('accessdecision', $person, 'درخواست عضویت در ' . $course->fullname . ' · ' . $label,
+            new moodle_url('/local/seavanmedia/enrolrequests.php', ['id' => $id]), 'وضعیت درخواست عضویت');
+    }
+    redirect($manage ? $base : $url, $manage ? 'تصمیم ثبت شد.' : 'درخواست ثبت شد.');
 }
 
 $PAGE->set_context($ctx);

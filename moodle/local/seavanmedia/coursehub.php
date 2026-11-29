@@ -31,20 +31,27 @@ if ($query !== '') {
     $params['search'] = '%' . $DB->sql_like_escape($query) . '%';
 }
 $table = new html_table();
-$table->head = ['دوره', 'شرکت‌کنندگان', 'فعالیت‌های دوره', 'گزارش‌ها'];
+$table->head = ['دوره', 'شرکت‌کنندگان و ارتباطات', 'فعالیت‌های دوره', 'گزارش و نگهداری'];
 foreach ($DB->get_records_select('course', $where, $params, 'fullname, id', 'id,fullname,idnumber,visible', $page * 30, 30) as $course) {
     $context = context_course::instance($course->id);
     $id = ['id' => $course->id];
     $link = static fn($path, $text, $extra = []) => html_writer::link(new moodle_url($path, $id + $extra), $text,
         ['class' => 'btn btn-outline-primary btn-sm m-1']);
     // The participants page opens Moodle's enrolment dialog.
-    $people = $link('/user/index.php', 'شرکت‌کنندگان و ثبت‌نام');
+    $people = $link('/user/index.php', 'شرکت‌کنندگان و ثبت‌نام') .
+        $link('/local/seavanmedia/communication.php', 'ارتباطات دوره');
     $activities = $link('/local/seavanmedia/quizzes.php', 'آزمون‌ها', ['manage' => 1]) .
         $link('/local/seavanmedia/quizzes.php', 'ارزیابی استاد', ['manage' => 1, 'evaluation' => 1]);
     if (local_seavanmedia_is_course($course)) {
         $activities .= $link('/local/seavanmedia/checkpoints.php', 'فعالیت‌های کنار ویدیو');
     }
     $reports = $link('/grade/report/grader/index.php', 'نمرات') . $link('/report/progress/index.php', 'تکمیل فعالیت‌ها');
+    if (!empty($CFG->enablecompletion) && has_capability('moodle/course:update', $context)) {
+        $reports .= $link('/course/completion.php', 'قواعد تکمیل دوره');
+    }
+    if (has_capability('moodle/backup:backupcourse', $context)) {
+        $reports .= $link('/backup/backup.php', 'پشتیبان دوره');
+    }
     if (local_seavanmedia_is_course($course)) {
         $reports .= html_writer::link(new moodle_url('/local/seavanmedia/report.php', ['course' => $course->id]),
             'درصد تماشا', ['class' => 'btn btn-outline-primary btn-sm m-1']);

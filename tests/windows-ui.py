@@ -19,7 +19,7 @@ with sync_playwright() as test:
     admin.wait_for_url(lambda url: '/login/index.php' not in url)
     admin.goto(base + '/local/seavan/index.php?view=manage')
     expect(admin.get_by_role('navigation', name='منوی اصلی')).to_be_visible()
-    expect(admin.locator('.sa-hub-section')).to_have_count(5)
+    expect(admin.locator('.sa-hub-section')).to_have_count(6)
     first = admin.locator('.sa-hub-card').first
     expect(first).to_be_visible()
     box = first.bounding_box()

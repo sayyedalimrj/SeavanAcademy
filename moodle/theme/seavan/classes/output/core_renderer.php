@@ -43,8 +43,10 @@ class core_renderer extends \theme_boost\output\core_renderer {
             str_starts_with($path, '/mod/quiz/') => 'quiz',
             str_starts_with($path, '/mod/feedback/') => 'evaluation',
             $path === '/local/seavanmedia/enrolrequests.php' => !empty($params['manage']) ? 'manage' : 'mine',
-            $path === '/local/seavanmedia/request.php' => !empty($params['contact']) ? 'mine' : 'library',
-            in_array($path, ['/local/seavanmedia/view.php', '/local/seavanmedia/downloads.php'], true) => 'library',
+            $path === '/local/seavanmedia/request.php' && empty($params['contact']) => 'library',
+            $path === '/local/seavanmedia/request.php' && !empty($params['contact']) => 'messages',
+            $path === '/local/seavanmedia/view.php' || $path === '/local/seavanmedia/downloads.php' ||
+                $path === '/local/seavanmedia/communication.php' => 'library',
             str_starts_with($path, '/local/seavanmedia/') || $path === '/local/seavan/index.php' => 'manage',
             $path === '/admin/user.php' || ($path === '/user/editadvanced.php' && (int)($params['id'] ?? $USER->id) !== (int)$USER->id)
                 => 'users',
@@ -75,7 +77,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
             $append('grades', 'کارنامهٔ من', 'i/report', '/grade/report/overview/index.php');
             $append('calendar', 'تقویم', 'i/calendar', '/calendar/view.php');
             if (!empty($CFG->messaging) && has_capability('moodle/site:sendmessage', $system)) {
-                $append('messages', 'پیام‌ها', 'i/sendmessage', '/message/index.php');
+                $append('messages', 'پیام‌رسان', 'i/sendmessage', '/message/index.php');
             }
             $append('account', 'پروفایل من', 'i/user', '/user/profile.php');
             $groups[] = ['label' => 'فضای شخصی', 'links' => $links];
@@ -105,6 +107,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
                 '/user/editadvanced.php' => (int)$this->page->url->get_param('id') === -1 ? 'ساخت حساب همکار' : 'ویرایش حساب کاربری',
                 '/user/edit.php' => 'ویرایش پروفایل',
                 '/user/preferences.php' => 'تنظیمات حساب',
+                '/message/index.php' => 'پیام‌رسان',
                 default => null,
             };
             if ($heading !== null) {
@@ -120,7 +123,21 @@ class core_renderer extends \theme_boost\output\core_renderer {
         $path = $this->seavan_path();
         $links = [];
         $system = context_system::instance();
-        if ($path === '/admin/user.php') {
+        if ($path === '/message/index.php') {
+            global $USER;
+            $links[] = $this->seavan_link('همهٔ گفت‌وگوها', 'i/sendmessage', '/message/index.php');
+            $links[] = $this->seavan_link('درخواست‌های مخاطب', 'i/users', '/message/index.php', ['view' => 'contactrequests']);
+            $links[] = $this->seavan_link('تنظیم اعلان‌ها', 'i/notifications', '/message/notificationpreferences.php');
+            $administrator = get_admin();
+            if ($administrator && $administrator->id != $USER->id) {
+                $cancontact = !$administrator->suspended && \core_message\api::can_send_message($administrator->id, $USER->id);
+                $links[] = $cancontact
+                    ? $this->seavan_link('گفت‌وگو با مدیر', 'i/sendmessage', '/message/index.php', ['id' => $administrator->id])
+                    : $this->seavan_link('ارسال درخواست به مدیر', 'i/email', '/local/seavanmedia/request.php', ['contact' => 1]);
+            }
+        } else if ($path === '/course/view.php' && ($courseid = (int)$this->page->course->id) > SITEID) {
+            $links[] = $this->seavan_link('ارتباطات دوره', 'i/sendmessage', '/local/seavanmedia/communication.php', ['id' => $courseid]);
+        } else if ($path === '/admin/user.php') {
             if (has_capability('moodle/site:uploadusers', $system)) {
                 $links[] = $this->seavan_link('ورود گروهی کاربران', 'i/enrolusers', '/local/seavanmedia/employees.php');
             }

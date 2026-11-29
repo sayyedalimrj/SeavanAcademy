@@ -370,11 +370,12 @@ function Start-Academy {
             Write-LocalText $SettingsFile ($Config | ConvertTo-Json)
         }
 
-        $appearanceCache = Join-Path $State 'windows-1.4-appearance-cache'
-        if (!(Test-Path -LiteralPath $appearanceCache)) {
-            Write-Host 'Refreshing the Moodle theme cache...'
+        $releaseUpgrade = Join-Path $State 'windows-1.6-moodle-upgraded'
+        if (!(Test-Path -LiteralPath $releaseUpgrade)) {
+            Write-Host 'Updating Moodle notification settings and refreshing the theme cache...'
+            Invoke-MoodlePhp @("$Site/admin/cli/upgrade.php", '--non-interactive') 'Moodle upgrade'
             Invoke-MoodlePhp @("$Site/admin/cli/purge_caches.php") 'Moodle theme cache refresh'
-            Write-LocalText $appearanceCache '1'
+            Write-LocalText $releaseUpgrade '1'
         }
 
         $phpCgi = Join-Path (Split-Path -Parent $php) 'php-cgi.exe'
