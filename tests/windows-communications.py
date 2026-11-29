@@ -112,7 +112,7 @@ with sync_playwright() as test:
         manager.get_by_role('button', name='دانلود گزارش CSV').click()
     with saved.value.path().open(encoding='utf-8-sig') as exported:
         records = {row[0]: row[1:] for row in csv.reader(StringIO(exported.read()))}
-    assert records['Admin User'] == ['0', '2'], records
+    assert records['CI Report Empty'] == ['0', '2'], records
     summary = manager.locator('.sa-watching-summary')
     for participant in ('CI Learner', 'CI Unstarted'):
         row = summary.get_by_role('row').filter(has_text=participant)

@@ -5,6 +5,7 @@ require(__DIR__ . '/../moodle/config.php');
 require_once($CFG->dirroot . '/group/lib.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
 require_once($CFG->libdir . '/enrollib.php');
+require_once($CFG->dirroot . '/user/lib.php');
 if ($CFG->wwwroot !== 'http://127.0.0.1:8080') {
     throw new RuntimeException('CI only');
 }
@@ -45,6 +46,16 @@ $groupid = $group ? $group->id : groups_create_group((object)[
 $instance = $DB->get_record('enrol', ['courseid' => $course->id, 'enrol' => 'manual'], '*', MUST_EXIST);
 $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
 enrol_get_plugin('manual')->enrol_user($instance, $admin->id, $role);
+$empty = $DB->get_field('user', 'id', ['username' => 'ci-report-empty']);
+if (!$empty) {
+    $empty = user_create_user((object)[
+        'username' => 'ci-report-empty', 'firstname' => 'CI', 'lastname' => 'Report Empty',
+        'email' => 'ci-report-empty@example.invalid', 'auth' => 'manual', 'confirmed' => 1,
+        'mnethostid' => $CFG->mnet_localhost_id, 'password' => 'Ci-Unused-Only!2026',
+    ], true, false);
+}
+$studentrole = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+enrol_get_plugin('manual')->enrol_user($instance, $empty, $studentrole);
 if (!groups_add_member($groupid, $admin->id) || !groups_add_member($groupid, $learner->id)) {
     throw new RuntimeException('Unable to add the enrolled test users to their group');
 }
