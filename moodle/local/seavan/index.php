@@ -105,14 +105,16 @@ echo html_writer::end_tag('nav');
 }
 if ($view === 'catalog' && $query === '' && !$categoryid && !$favonly) {
     echo html_writer::start_div('sa-welcome');
-    echo html_writer::tag('span','SEAVAN ACADEMY',['class'=>'sa-kicker','lang'=>'en','dir'=>'ltr']);
-    echo html_writer::tag('h1','سلام، '.s($USER->firstname).'!');
-    echo html_writer::tag('p','آموزش موردنیازت رو پیدا کن و با سرعت خودت یاد بگیر.');
-    echo html_writer::div('', 'sa-hero-art',['aria-hidden'=>'true']);
+    echo html_writer::div(html_writer::tag('h1', 'آموزش‌های سیوان') .
+        html_writer::tag('p', 'دوره‌ها، جلسه‌ها و فایل‌های آموزشی شرکت'));
     echo html_writer::end_div();
 }
 if ($view==='mine' && $query==='' && !$categoryid && !$favonly) {
-    echo html_writer::tag('h1','فضای یادگیری من',['class'=>'sa-page-title']);
+    echo html_writer::start_div('sa-dashboard-lead');
+    echo html_writer::div(html_writer::tag('h1', 'یادگیری من') .
+        html_writer::tag('p', s($USER->firstname) . '، ' . $digits(count($enrolled)) . ' دوره در فضای یادگیری‌ات داری.'));
+    echo html_writer::link(new moodle_url('/user/profile.php'), 'پروفایل من', ['class' => 'btn']);
+    echo html_writer::end_div();
     echo html_writer::start_div('sa-hub-grid sa-hub-green mb-4');
     echo $tile(new moodle_url('/course/index.php'), 'یافتن دوره', 'مشاهده آموزش‌ها و درخواست عضویت', 'i/folder', true);
     echo $tile(new moodle_url('/local/seavanmedia/enrolrequests.php'), 'درخواست‌های من', 'پیگیری وضعیت ثبت‌نام', 'i/checkedcircle', true);
@@ -154,7 +156,13 @@ if ($view==='mine' && $query==='' && !$categoryid && !$favonly) {
     }
 }
 if ($view === 'manage') {
-    echo html_writer::tag('h1','مرکز مدیریت',['class'=>'sa-page-title']);
+    echo html_writer::start_div('sa-dashboard-lead');
+    echo html_writer::div(html_writer::tag('h1', 'مرکز مدیریت') .
+        html_writer::tag('p', 'دوره‌ها، کارکنان و عملکرد آموزشی شرکت'));
+    if (has_capability('moodle/user:create', $context)) {
+        echo html_writer::link(new moodle_url('/user/editadvanced.php', ['id' => -1]), 'افزودن همکار', ['class' => 'btn']);
+    }
+    echo html_writer::end_div();
     if (has_capability('moodle/site:config', $context)) {
         $metrics = [
             'دوره‌های فعال' => $DB->count_records_select('course', 'id <> :site AND visible = 1', ['site' => SITEID]),

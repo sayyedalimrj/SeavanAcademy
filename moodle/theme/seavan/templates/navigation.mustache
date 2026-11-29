@@ -1,0 +1,12 @@
+{{! Seavan Academy theme, GPL v3 or later. }}
+{{#groups}}
+    <div class="sa-rail-group">
+        <p class="sa-rail-label">{{label}}</p>
+        {{#links}}
+            <a class="sa-rail-link" href="{{url}}" {{#active}}aria-current="page"{{/active}}>
+                <span class="sa-rail-icon" aria-hidden="true">{{{icon}}}</span>
+                <span>{{text}}</span>
+            </a>
+        {{/links}}
+    </div>
+{{/groups}}

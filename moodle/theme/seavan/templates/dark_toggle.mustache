@@ -1,0 +1,17 @@
+{{! Seavan Academy theme, GPL v3 or later. }}
+<button type="button" class="sa-dark-toggle" data-sa-theme-toggle aria-label="تغییر حالت روشن یا تاریک" aria-pressed="false">
+    <span class="fa fa-moon-o" aria-hidden="true"></span>
+</button>
+{{#js}}
+const toggles = document.querySelectorAll('[data-sa-theme-toggle]');
+const apply = dark => {
+    document.body.classList.toggle('sa-dark', dark);
+    toggles.forEach(button => button.setAttribute('aria-pressed', String(dark)));
+};
+try { apply(localStorage.getItem('sa-dark') === '1'); } catch (error) {}
+toggles.forEach(button => button.addEventListener('click', () => {
+    const dark = !document.body.classList.contains('sa-dark');
+    apply(dark);
+    try { localStorage.setItem('sa-dark', dark ? '1' : '0'); } catch (error) {}
+}));
+{{/js}}

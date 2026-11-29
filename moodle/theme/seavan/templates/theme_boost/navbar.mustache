@@ -55,51 +55,27 @@
         ]
     }
 }}
-<nav class="navbar fixed-top navbar-light bg-white navbar-expand" aria-label="{{#str}}sitemenubar, admin{{/str}}">
+{{#output.seavan_shell}}{{> theme_seavan/rail }}{{/output.seavan_shell}}
+<nav class="navbar fixed-top navbar-light navbar-expand sa-boost-topbar" aria-label="{{#str}}sitemenubar, admin{{/str}}">
     <div class="container-fluid">
-        <button class="navbar-toggler aabtn d-block d-md-none px-1 my-1 border-0" data-toggler="drawers" data-action="toggle" data-target="theme_boost-drawers-primary">
-            <span class="navbar-toggler-icon"></span>
-            <span class="sr-only">{{#str}}sidepanel, core{{/str}}</span>
-        </button>
-
-        <a href="{{{ config.homeurl }}}" class="d-flex d-md-none align-items-center me-2" aria-label="آکادمی سیوان"><img src="{{{ config.wwwroot }}}/theme/seavan/pix/company-mark.svg" width="30" height="30" alt="سیوان"></a>
-        <a href="{{{ config.homeurl }}}" class="navbar-brand d-none d-md-flex align-items-center m-0 me-4 p-0 aabtn">
-
-            {{# output.should_display_navbar_logo }}
-                <img src="{{output.get_compact_logo_url}}" class="logo me-1" alt="{{sitename}}">
-            {{/ output.should_display_navbar_logo }}
-            {{^ output.should_display_navbar_logo }}
-                <img class="seavan-navbar-logo" src="{{{ config.wwwroot }}}/theme/seavan/pix/company-logo.svg" alt="سیوان">
-                <span class="seavan-navbar-word">آکادمی</span>
-            {{/ output.should_display_navbar_logo }}
-        </a>
-        <a class="sa-native-return d-none d-md-inline-flex" href="{{{ config.wwwroot }}}/course/index.php">آموزش‌ها</a>
-
-        {{# output.page_heading_menu}}
-            <ul class="navbar-nav d-none d-md-flex my-1 px-1">
-                <!-- page_heading_menu -->
-                {{{ output.page_heading_menu }}}
-            </ul>
+        <div class="sa-topbar-context">
+            {{#output.seavan_shell}}
+                {{> theme_seavan/mobile_menu }}
+                <a href="{{home}}" class="sa-topbar-home"><img src="{{mark}}" width="26" height="26" alt=""> آکادمی سیوان</a>
+            {{/output.seavan_shell}}
+        </div>
+        {{#output.page_heading_menu}}
+            <ul class="navbar-nav d-none d-md-flex my-1 px-1">{{{output.page_heading_menu}}}</ul>
         {{/output.page_heading_menu}}
-
-        <div id="usernavigation" class="navbar-nav ms-auto h-100">
-            {{# output.search_box }}
-                {{{ output.search_box }}}
-                <div class="divider border-start h-75 align-self-center mx-1"></div>
-            {{/output.search_box}}
-            {{#langmenu}}
-                {{> theme_boost/language_menu }}
-                <div class="divider border-start h-75 align-self-center mx-1"></div>
-            {{/langmenu}}
-            {{{ output.navbar_plugin_output }}}
+        <div id="usernavigation" class="navbar-nav ms-auto h-100 sa-topbar-tools">
+            {{#output.search_box}}{{{output.search_box}}}{{/output.search_box}}
+            {{#langmenu}}{{> theme_boost/language_menu }}{{/langmenu}}
+            {{> theme_seavan/dark_toggle }}
+            {{{output.navbar_plugin_output}}}
             <div class="d-flex align-items-stretch usermenu-container" data-region="usermenu">
-                {{#usermenu}}
-                    {{> core/user_menu }}
-                {{/usermenu}}
+                {{#usermenu}}{{> core/user_menu }}{{/usermenu}}
             </div>
-            {{{ output.edit_switch }}}
+            {{{output.edit_switch}}}
         </div>
     </div>
 </nav>
-
-{{> theme_boost/primary-drawer-mobile }}

@@ -3,16 +3,141 @@
 
 namespace theme_seavan\output;
 
+use context_system;
+use html_writer;
+use moodle_url;
+
 defined('MOODLE_INTERNAL') || die();
 
-/**
- * Keep the login input stable while retaining Moodle's native form and authentication.
- */
+/** Shared Academy navigation for its workspaces and the native Moodle pages. */
 class core_renderer extends \theme_boost\output\core_renderer {
+    /** Keep the native login input stable, including when the password is autofilled. */
     public function render_login(\core_auth\output\login $form) {
         $form = clone $form;
-        // The standard asynchronous toggle replaces the input and can discard typed or autofilled passwords.
         $form->togglepassword = false;
         return parent::render_login($form);
+    }
+
+    /** Export the links visible to the current user. The endpoints enforce their own capabilities. */
+    public function seavan_shell(): array {
+        global $CFG, $USER;
+        $system = context_system::instance();
+        $path = $this->seavan_path();
+        $params = $this->page->url->params();
+        $signedin = isloggedin() && !isguestuser();
+        $canmanage = $signedin && has_any_capability([
+            'moodle/site:config', 'moodle/site:uploadusers', 'moodle/user:create', 'moodle/user:update',
+            'moodle/category:manage', 'moodle/cohort:manage', 'moodle/course:manageactivities', 'report/log:view',
+        ], $system);
+
+        $active = match (true) {
+            $path === '/local/seavanmedia/quizzes.php' => !empty($params['manage']) ? 'manage' :
+                (!empty($params['evaluation']) ? 'evaluation' : 'quiz'),
+            str_starts_with($path, '/mod/quiz/') => 'quiz',
+            str_starts_with($path, '/mod/feedback/') => 'evaluation',
+            $path === '/local/seavanmedia/enrolrequests.php' => !empty($params['manage']) ? 'manage' : 'mine',
+            $path === '/local/seavanmedia/request.php' => !empty($params['contact']) ? 'mine' : 'library',
+            $path === '/local/seavanmedia/view.php' => 'library',
+            str_starts_with($path, '/local/seavanmedia/') || $path === '/local/seavan/index.php' => 'manage',
+            $path === '/admin/user.php' || ($path === '/user/editadvanced.php' && (int)($params['id'] ?? $USER->id) !== (int)$USER->id)
+                => 'users',
+            str_starts_with($path, '/admin/') || str_starts_with($path, '/report/') ||
+                str_starts_with($path, '/cohort/') || $path === '/course/management.php' => 'manage',
+            $path === '/my/courses.php' => 'mine',
+            str_starts_with($path, '/message/') => 'messages',
+            str_starts_with($path, '/calendar/') => 'calendar',
+            str_starts_with($path, '/grade/') => 'grades',
+            str_starts_with($path, '/user/') => 'account',
+            default => 'library',
+        };
+
+        $groups = [];
+        $links = [];
+        $append = function(string $key, string $text, string $icon, string $route, array $args = []) use (&$links, $active) {
+            $links[] = $this->seavan_link($text, $icon, $route, $args) + ['active' => $key === $active];
+        };
+        $append('library', 'آموزش‌ها', 'i/course', '/course/index.php');
+        if ($signedin) {
+            $append('mine', 'یادگیری من', 'i/folder', '/my/courses.php');
+            $append('quiz', 'آزمون‌ها', 'i/grades', '/local/seavanmedia/quizzes.php');
+            $append('evaluation', 'ارزیابی استاد', 'i/checkedcircle', '/local/seavanmedia/quizzes.php', ['evaluation' => 1]);
+        }
+        $groups[] = ['label' => 'یادگیری', 'links' => $links];
+        if ($signedin) {
+            $links = [];
+            $append('grades', 'کارنامهٔ من', 'i/report', '/grade/report/overview/index.php');
+            $append('calendar', 'تقویم', 'i/calendar', '/calendar/view.php');
+            if (!empty($CFG->messaging) && has_capability('moodle/site:sendmessage', $system)) {
+                $append('messages', 'پیام‌ها', 'i/sendmessage', '/message/index.php');
+            }
+            $append('account', 'پروفایل من', 'i/user', '/user/profile.php');
+            $groups[] = ['label' => 'فضای شخصی', 'links' => $links];
+        }
+        if ($canmanage) {
+            $links = [];
+            $append('manage', 'مرکز مدیریت', 'i/settings', '/local/seavan/index.php', ['view' => 'manage']);
+            if (has_capability('moodle/user:update', $system)) {
+                $append('users', 'مدیریت کاربران', 'i/users', '/admin/user.php');
+            }
+            $groups[] = ['label' => 'مدیریت', 'links' => $links];
+        }
+
+        return [
+            'home' => (new moodle_url('/course/index.php'))->out(false),
+            'mark' => (new moodle_url('/theme/seavan/pix/company-mark.svg'))->out(false),
+            'groups' => $groups,
+            'signedin' => $signedin,
+        ];
+    }
+
+    /** Keep the native header and insert relevant profile and account shortcuts before the form or table. */
+    public function full_header() {
+        $header = parent::full_header();
+        $path = $this->seavan_path();
+        $links = [];
+        $system = context_system::instance();
+        if ($path === '/admin/user.php') {
+            if (has_capability('moodle/site:uploadusers', $system)) {
+                $links[] = $this->seavan_link('ورود گروهی کاربران', 'i/enrolusers', '/local/seavanmedia/employees.php');
+            }
+            if (has_capability('moodle/cohort:manage', $system)) {
+                $links[] = $this->seavan_link('گروه‌های آموزشی', 'i/users', '/cohort/index.php');
+            }
+        } else if (in_array($path, ['/user/editadvanced.php', '/user/edit.php'], true)) {
+            $toolbarlink = has_capability('moodle/user:update', $system) && $path === '/user/editadvanced.php'
+                ? $this->seavan_link('فهرست کاربران', 'i/users', '/admin/user.php')
+                : $this->seavan_link('پروفایل من', 'i/user', '/user/profile.php');
+            $links[] = $toolbarlink;
+        } else if (in_array($path, ['/user/profile.php', '/user/preferences.php'], true) && isloggedin() && !isguestuser()) {
+            global $USER;
+            $id = (int)($this->page->url->get_param('id') ?? $USER->id);
+            if (!$id || $id === (int)$USER->id) {
+                if (has_capability('moodle/user:editownprofile', $system) && $path !== '/user/preferences.php') {
+                    $links[] = $this->seavan_link('ویرایش اطلاعات', 'i/edit', '/user/edit.php');
+                }
+                if ($path !== '/user/preferences.php') {
+                    $links[] = $this->seavan_link('تنظیمات حساب', 'i/settings', '/user/preferences.php');
+                } else {
+                    $links[] = $this->seavan_link('پروفایل من', 'i/user', '/user/profile.php');
+                }
+            }
+        }
+        if ($links) {
+            $header .= $this->render_from_template('theme_seavan/account_actions', ['links' => $links]);
+        }
+        return $header;
+    }
+
+    /** Resolve the route relative to Moodle's installation directory. */
+    private function seavan_path(): string {
+        global $CFG;
+        $root = rtrim((string)parse_url($CFG->wwwroot, PHP_URL_PATH), '/');
+        $path = $this->page->url->get_path();
+        return ($root && str_starts_with($path, $root . '/')) ? substr($path, strlen($root)) : $path;
+    }
+
+    /** Use core Moodle icons and URL generation for shell links. */
+    private function seavan_link(string $text, string $icon, string $path, array $params = []): array {
+        return ['text' => $text, 'icon' => $this->pix_icon($icon, ''), 'url' => (new moodle_url($path, $params))->out(false)];
     }
 }

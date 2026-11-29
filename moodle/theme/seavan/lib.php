@@ -1,8 +1,8 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 function theme_seavan_pre_scss($theme) {
-    return '$primary: #173559;' . "\n" . '$body-bg: #f4f7fb;' . "\n" .
-        '$body-color: #173559;' . "\n" . '$border-radius: .75rem;' . "\n" .
+    return '$primary: #145c4b;' . "\n" . '$body-bg: #f4f6f3;' . "\n" .
+        '$body-color: #202f2b;' . "\n" . '$border-radius: .75rem;' . "\n" .
         '$font-family-sans-serif: SeavanIRANSans, IRANSansWeb, IRANSans, SeavanVazirmatn, Tahoma, Arial, sans-serif;' . "\n";
 }
 function theme_seavan_extra_scss($theme) {
@@ -33,7 +33,7 @@ function theme_seavan_extra_scss($theme) {
             $css .= "@font-face {font-family: SeavanVazirmatn; src: url('$url') format('woff2'); font-weight:$weight; font-display:swap;}\n";
         }
     }
-    return $css . file_get_contents(__DIR__ . '/style/seavan.css');
+    return $css . file_get_contents(__DIR__ . '/style/seavan.css') . file_get_contents(__DIR__ . '/style/academy.css');
 }
 function theme_seavan_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     if ($context->contextlevel !== CONTEXT_SYSTEM || !in_array($filearea, ['fontregular','fontbold'], true)) {

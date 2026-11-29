@@ -370,6 +370,13 @@ function Start-Academy {
             Write-LocalText $SettingsFile ($Config | ConvertTo-Json)
         }
 
+        $appearanceCache = Join-Path $State 'windows-1.4-appearance-cache'
+        if (!(Test-Path -LiteralPath $appearanceCache)) {
+            Write-Host 'Refreshing the Moodle theme cache...'
+            Invoke-MoodlePhp @("$Site/admin/cli/purge_caches.php") 'Moodle theme cache refresh'
+            Write-LocalText $appearanceCache '1'
+        }
+
         $phpCgi = Join-Path (Split-Path -Parent $php) 'php-cgi.exe'
         $env:PHP_FCGI_MAX_REQUESTS = '0'
         foreach ($name in @('php1', 'php2')) {

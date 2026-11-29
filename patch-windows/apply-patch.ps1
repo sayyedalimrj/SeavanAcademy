@@ -9,12 +9,13 @@ if (!(Test-Path -LiteralPath $launcher -PathType Leaf) -or !(Test-Path -LiteralP
 }
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'manifest.json') -Raw | ConvertFrom-Json
 $current = (Get-Content -LiteralPath $revisionFile -Raw).Trim()
-if ($current -notin @($manifest.base, $manifest.release)) {
-    throw "This patch requires the Seavan Academy 1.2 Windows Native package. Found release $current."
+$baseIndex = [Array]::IndexOf([string[]]$manifest.bases, $current)
+if ($baseIndex -lt 0 -and $current -ne $manifest.release) {
+    throw "This patch requires Seavan Academy 1.2 or 1.3 Windows Native. Found release $current."
 }
 $changed = @()
 foreach ($file in $manifest.files) {
-    if ($file.path -cnotmatch '^moodle/(?:course/view[.]php|(?:local/seavan(?:media)?/|theme/seavan/)[a-z0-9_/]+[.](?:php|css|js))$' -and $file.path -cnotin @('windows-native/academy.ps1', 'windows-native/moodle-config.php')) {
+    if ($file.path -cnotmatch '^moodle/(?:course/view[.]php|(?:local/seavan(?:media)?/|theme/seavan/)[a-z0-9_/-]+[.](?:php|css|js|mustache))$' -and $file.path -cnotin @('windows-native/academy.ps1', 'windows-native/moodle-config.php')) {
         throw "Unexpected patch path: $($file.path)"
     }
     $source = Join-Path (Join-Path $PSScriptRoot 'payload') $file.path
@@ -25,13 +26,13 @@ foreach ($file in $manifest.files) {
     $exists = Test-Path -LiteralPath $target -PathType Leaf
     $hash = if ($exists) { (Get-FileHash -LiteralPath $target).Hash } else { '' }
     if ($hash -eq $file.after) { continue }
-    if ($hash -ne $file.before) {
+    if ($baseIndex -lt 0 -or $hash -ne $file.before[$baseIndex]) {
         throw "The installation file has local changes: $($file.path)"
     }
-    $changed += $file
+    $changed += @{path = $file.path; before = $file.before[$baseIndex]; after = $file.after}
 }
 if (!$changed.Count -and $current -eq $manifest.release) {
-    Write-Host 'Seavan Academy 1.3 patch is already installed.'
+    Write-Host 'Seavan Academy 1.4 patch is already installed.'
     exit 0
 }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Action Stop
@@ -50,7 +51,7 @@ try {
             throw 'Seavan Academy started again. Stop it before retrying the patch.'
         }
     }
-    $backup = Join-Path $root ('patch-backups/1.3-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
+    $backup = Join-Path $root ('patch-backups/1.4-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
     [void][IO.Directory]::CreateDirectory($backup)
     Copy-Item -LiteralPath $revisionFile -Destination (Join-Path $backup 'RELEASE-COMMIT.txt')
     $applied = @()
@@ -84,4 +85,4 @@ try {
 } finally {
     if ($guard) { $guard.Dispose() }
 }
-Write-Host 'Seavan Academy 1.3 patch installed. Open START.cmd.'
+Write-Host 'Seavan Academy 1.4 patch installed. Open START.cmd.'
