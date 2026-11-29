@@ -31,7 +31,7 @@ with sync_playwright() as runner:
     admin.goto(base + '/local/seavan/index.php?view=manage')
     expect(admin.get_by_role('link', name=re.compile('مدیریت آزمون‌ها'))).to_be_visible()
     admin.get_by_role('link', name=re.compile('دوره‌ها و ثبت‌نام مودل')).click()
-    course_row = admin.get_by_role('row').filter(has_text='CI Media Course')
+    course_row = admin.locator('[data-sa-course-admin]').filter(has_text='CI Media Course')
     expect(course_row.get_by_role('link', name='شرکت‌کنندگان و ثبت‌نام')).to_have_attribute('href', re.compile('/user/index.php'))
     course_row.get_by_role('link', name='CI Media Course', exact=True).click()
     expect(admin).to_have_url(re.compile('/course/view.php'))

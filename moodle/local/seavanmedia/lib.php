@@ -278,36 +278,79 @@ function local_seavanmedia_url(int $courseid,string $file='',bool $download=fals
     }
     return new moodle_url('/local/seavanmedia/file.php',$params);
 }
+/** Issue a short-lived media ticket bound to the current Moodle login and the selected file. */
 function sam_playback_url(moodle_url $url, int $courseid, string $file, string $variant): moodle_url {
-    global $CFG, $SESSION;
+    global $CFG, $SESSION, $USER;
     if (empty($CFG->seavanprotectedmedia)) {
         return $url;
     }
     $SESSION->seavanplaybacksecret ??= bin2hex(random_bytes(32));
     $expires = time() + 8 * HOURSECS;
-    $ticket = hash_hmac('sha256', "$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret);
+    $ticket = hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret);
     return new moodle_url($url, ['until' => $expires, 'ticket' => $ticket]);
 }
 
-/** Serve a session-bound playback request with native Moodle byte ranges. */
+/** Resolve exactly one HTTP byte range and limit transmission per request. */
+function sam_protected_byte_range(string $header, int $size): ?array {
+    if ($size < 1 || !preg_match('/\Abytes=([0-9]{0,19})-([0-9]{0,19})\z/', $header, $parts) ||
+            ($parts[1] === '' && $parts[2] === '')) {
+        return null;
+    }
+    if ($parts[1] === '') {
+        $start = max(0, $size - (int)$parts[2]);
+        $end = $size - 1;
+    } else {
+        $start = (int)$parts[1];
+        $end = $parts[2] === '' ? $size - 1 : min($size - 1, (int)$parts[2]);
+    }
+    if ($start > $end) {
+        return null;
+    }
+    return [$header, $start, $start + min($end - $start, 8 * 1024 * 1024 - 1)];
+}
+
+/** Serve protected bytes only as a media subresource of the Academy player. */
 function sam_send_protected_media(int $courseid, string $file, string $variant, string $path, string $mime): void {
-    global $SESSION;
+    global $SESSION, $USER;
     $expires = optional_param('until', 0, PARAM_INT);
     $ticket = optional_param('ticket', '', PARAM_ALPHANUM);
-    $dest = $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '';
-    $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
-    if (empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
-            !in_array($dest, ['', 'audio', 'video'], true) || !in_array($site, ['', 'same-origin'], true) ||
-            !hash_equals(hash_hmac('sha256', "$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
+    $destination = str_starts_with($mime, 'audio/') ? 'audio' : 'video';
+    $player = (new moodle_url('/local/seavanmedia/view.php'))->out(false);
+    $referrer = explode('?', $_SERVER['HTTP_REFERER'] ?? '', 2)[0];
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' ||
+            ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== $destination ||
+            ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin' || $referrer !== $player ||
+            empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
+            !hash_equals(hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
         send_file_not_found();
     }
+
+    $handle = fopen($path, 'rb');
+    if (!$handle) {
+        send_file_not_found();
+    }
+    $stat = fstat($handle);
+    if (!$stat) {
+        fclose($handle);
+        send_file_not_found();
+    }
+    $size = $stat['size'];
+    $range = sam_protected_byte_range($_SERVER['HTTP_RANGE'] ?? '', $size);
     \core\session\manager::write_close();
-    header('Content-Disposition: inline');
     header('Cache-Control: private, no-store');
     header('Referrer-Policy: no-referrer');
     header('Cross-Origin-Resource-Policy: same-origin');
     header('X-Content-Type-Options: nosniff');
-    readfile_accel($path, $mime, true);
+    header('Accept-Ranges: bytes');
+    if (!$range) {
+        fclose($handle);
+        http_response_code(416);
+        header('Content-Range: bytes */' . $size);
+        header('Content-Length: 0');
+        exit;
+    }
+    header('Content-Disposition: inline');
+    byteserving_send_file($handle, $mime, [$range], $size);
     exit;
 }
 

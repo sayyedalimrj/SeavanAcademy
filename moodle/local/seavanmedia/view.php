@@ -47,6 +47,7 @@ $PAGE->requires->js(new moodle_url('/local/seavanmedia/checkpoint.js'));
 $protected = !empty($CFG->seavanprotectedmedia);
 $downloadallowed = sam_download_allowed($id);
 if ($protected) {
+    header('Referrer-Policy: same-origin');
     $PAGE->requires->js_init_code("document.querySelector('.sam-player-wrap')?.addEventListener('contextmenu', event => event.preventDefault());");
 }
 $goto=fn($k)=>new moodle_url('/local/seavanmedia/view.php',['id'=>$id,'file'=>$k]);
@@ -113,6 +114,7 @@ if(in_array($f['kind'],['video','audio'],true)){
         'data-course'=>$id,'data-file'=>$key,'data-sesskey'=>sesskey(),'playsinline'=>true];
     $attrs['class']='sam-native-media';
     $attrs['data-kind']=$f['kind'];
+    $attrs['data-download-allowed'] = $downloadallowed ? '1' : '0';
     $native=optional_param('native',0,PARAM_BOOL);
     $attrs['data-native']=$native?'1':'0';
     $attrs['data-mime']=$f['mime'];
@@ -149,7 +151,9 @@ if(in_array($f['kind'],['video','audio'],true)){
         $trackurl->param('track',1);
         $sources.=html_writer::empty_tag('track',['src'=>$trackurl->out(false),'kind'=>'subtitles','srclang'=>$lang,'label'=>$label]);
     }
-    $watermark = $protected ? html_writer::div('پخش آموزشی · ' . s(fullname($USER)), 'sam-watermark', ['aria-hidden' => 'true']) : '';
+    $watermark = $protected && $f['kind'] === 'video' ? html_writer::div(
+        'پخش آموزشی · ' . s(fullname($USER)) . ' · ' . s(userdate(time(), '%Y/%m/%d')),
+        'sam-watermark', ['aria-hidden' => 'true']) : '';
     echo html_writer::div(html_writer::tag($f['kind'], $sources . 'مرورگر شما از این نوع رسانه پشتیبانی نمی‌کند.', $attrs) . $watermark, 'sam-player-wrap');
     if($low){echo html_writer::div(html_writer::tag('label','کیفیت '.html_writer::select(['default'=>'کیفیت اصلی / سازگار','low'=>'کم‌حجم (تا ۴۸۰p)'],'quality',$useLow?'low':'default',false,['id'=>'sam-quality','class'=>'custom-select']),[]),'sam-quality');}
     echo html_writer::start_div('sam-tools sam-playtools',['id'=>'sam-native-controls']);

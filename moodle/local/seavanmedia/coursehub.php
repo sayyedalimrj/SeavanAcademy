@@ -12,6 +12,7 @@ $PAGE->set_context(context_system::instance());
 $PAGE->set_url($url, ['q' => $query]);
 $PAGE->set_pagelayout('seavanworkspace');
 $PAGE->add_body_class('seavan-workspace');
+$PAGE->requires->css('/local/seavanmedia/hub.css');
 $PAGE->set_title('دوره‌ها و ثبت‌نام مودل');
 $PAGE->set_heading('دوره‌ها و ثبت‌نام مودل');
 
@@ -30,9 +31,9 @@ if ($query !== '') {
     $where .= ' AND ' . $DB->sql_like('fullname', ':search', false);
     $params['search'] = '%' . $DB->sql_like_escape($query) . '%';
 }
-$table = new html_table();
-$table->head = ['دوره', 'شرکت‌کنندگان و ارتباطات', 'فعالیت‌های دوره', 'گزارش و نگهداری'];
-foreach ($DB->get_records_select('course', $where, $params, 'fullname, id', 'id,fullname,idnumber,visible', $page * 30, 30) as $course) {
+$courses = $DB->get_records_select('course', $where, $params, 'fullname, id', 'id,fullname,idnumber,visible', $page * 30, 30);
+echo html_writer::start_div('sa-course-admin-grid');
+foreach ($courses as $course) {
     $context = context_course::instance($course->id);
     $id = ['id' => $course->id];
     $link = static fn($path, $text, $extra = []) => html_writer::link(new moodle_url($path, $id + $extra), $text,
@@ -56,9 +57,25 @@ foreach ($DB->get_records_select('course', $where, $params, 'fullname, id', 'id,
         $reports .= html_writer::link(new moodle_url('/local/seavanmedia/report.php', ['course' => $course->id]),
             'درصد تماشا', ['class' => 'btn btn-outline-primary btn-sm m-1']);
     }
-    $table->data[] = [html_writer::link(new moodle_url('/course/view.php', $id), format_string($course->fullname)), $people, $activities, $reports];
+    $title = html_writer::link(new moodle_url('/course/view.php', $id), format_string($course->fullname));
+    $icon = html_writer::span($OUTPUT->pix_icon('i/course', ''), 'sa-hub-icon', ['aria-hidden' => 'true']);
+    $heading = $icon . html_writer::tag('h2', $title);
+    if (!$course->visible) {
+        $heading .= html_writer::span('پنهان', 'sa-course-admin-hidden');
+    }
+    echo html_writer::start_tag('article', ['class' => 'sa-course-admin-card', 'data-sa-course-admin' => $course->id]);
+    echo html_writer::div($heading, 'sa-course-admin-heading');
+    echo html_writer::start_div('sa-course-admin-actions');
+    foreach (['شرکت‌کنندگان و ارتباطات' => $people, 'فعالیت‌های دوره' => $activities, 'گزارش و نگهداری' => $reports] as $label => $links) {
+        echo html_writer::div(html_writer::tag('h3', $label) . html_writer::div($links));
+    }
+    echo html_writer::end_div();
+    echo html_writer::end_tag('article');
 }
-echo $table->data ? html_writer::div(html_writer::table($table), 'table-responsive') : html_writer::div('دوره‌ای پیدا نشد.', 'seavan-empty');
+echo html_writer::end_div();
+if (!$courses) {
+    echo html_writer::div('دوره‌ای پیدا نشد.', 'seavan-empty');
+}
 echo $OUTPUT->paging_bar($DB->count_records_select('course', $where, $params), $page, 30, new moodle_url($url, ['q' => $query]));
 echo html_writer::end_div();
 echo $OUTPUT->footer();

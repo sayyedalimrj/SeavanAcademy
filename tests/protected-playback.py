@@ -26,7 +26,7 @@ def sign_in(page, username, password):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(executable_path=os.getenv('SEAVAN_CHROMIUM_EXECUTABLE') or None)
     learner = browser.new_page()
     sign_in(learner, 'ci-learner', 'Ci-Test-Only!2026')
     learner.goto(origin + '/view.php?' + urlencode(identity | {'native': 1}))
@@ -36,9 +36,15 @@ with sync_playwright() as p:
     stream = learner.locator('#sam-player source').get_attribute('src')
     token = {key: values[0] for key, values in parse_qs(urlsplit(stream).query).items()}
     assert token['ticket'] and token['until'], 'Stream did not use a playback ticket'
-    assert learner.request.get(stream, headers={'Sec-Fetch-Dest': 'document'}).status == 404
-    assert learner.request.get(stream, headers={'Sec-Fetch-Site': 'cross-site'}).status == 404
-    response = learner.request.get(stream, headers={'Range': 'bytes=0-15'})
+    player_headers = {'Sec-Fetch-Dest': 'video', 'Sec-Fetch-Site': 'same-origin', 'Referer': learner.url}
+    assert learner.request.get(stream, headers={'Range': 'bytes=0-15'}).status == 404
+    assert learner.request.get(stream, headers=player_headers | {'Sec-Fetch-Dest': 'document'}).status == 404
+    assert learner.request.get(stream, headers=player_headers | {'Sec-Fetch-Site': 'cross-site'}).status == 404
+    assert learner.request.get(stream, headers=player_headers | {'Referer': base + '/my/'}).status == 404
+    assert learner.request.get(stream, headers=player_headers).status == 416
+    assert learner.request.get(stream, headers=player_headers | {'Range': 'bytes=0-15,20-25'}).status == 416
+    assert learner.evaluate("async (url) => (await fetch(url, {headers: {Range: 'bytes=0-15'}})).status", stream) == 404
+    response = learner.request.get(stream, headers=player_headers | {'Range': 'bytes=0-15'})
     assert response.status == 206 and len(response.body()) == 16 and 'no-store' in response.headers['cache-control'], (
         'The signed stream did not return a protected byte range', response.status
     )
@@ -48,7 +54,7 @@ with sync_playwright() as p:
     with learner.expect_response(lambda result: '/progress.php' in result.url and result.status == 200) as observed:
         player.evaluate("(video) => video.pause()")
     assert observed.value.json()['percent'] > 0, 'The actual playback was not recorded.'
-    print('PASS: actual protected WebM playback, session-bound byte ranges and recorded progress.', flush=True)
+    print('PASS: actual protected WebM playback, rejected non-player requests, private byte ranges and recorded progress.', flush=True)
     assert learner.request.get(origin + '/file.php?' + urlencode(identity)).status == 404
     assert 'video/' not in learner.request.get(stream + '&download=1').headers.get('content-type', '')
     expect(learner.get_by_role('link', name='دانلود دوره', exact=True)).to_have_count(0)
@@ -78,7 +84,7 @@ with sync_playwright() as p:
     admin.goto(origin + '/view.php?' + urlencode(identity | {'native': 1}))
     private_url = admin.locator('#sam-player source').get_attribute('src')
     assert private_url != stream, 'Moodle reused the learner playback ticket for the administrator'
-    probe = {'Range': 'bytes=0-15'}
+    probe = player_headers | {'Range': 'bytes=0-15'}
     own_stream = admin.request.get(private_url, headers=probe)
     assert own_stream.status == 206, ('An administrator with their own playback link could not stream', own_stream.status)
     borrowed = admin.request.get(stream, headers=probe, max_redirects=0)

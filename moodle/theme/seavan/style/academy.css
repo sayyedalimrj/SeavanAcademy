@@ -633,3 +633,59 @@ body.sa-dark {
         font-size: 1rem;
     }
 }
+
+/* Native Moodle settings, calendar and status surfaces keep the workspace palette. */
+.sa-native :is(.calendarwrapper, .calendar-controls, .path-admin .settingsform, .notificationpreference) {
+    color: var(--sa-ink);
+}
+.sa-native :is(.calendarwrapper, .preferences-container, .userprofile, .gradeparent) {
+    min-width: 0;
+}
+.sa-native :is(.form-setting, .calendar-controls, .calendar_event_course) {
+    border-color: var(--sa-border);
+}
+.sa-native :is(.form-item .form-label, .calendar-controls h2, .calendarwrapper .calendar-header) {
+    color: var(--sa-ink);
+}
+.sa-native .custom-select option, .sa-workspace .custom-select option {
+    background-color: var(--sa-paper);
+    color: var(--sa-ink);
+}
+.sa-dark.sa-native :is(#region-main, #page-header, #page-footer) :is(.bg-white, .bg-light, .fheader, .card-header, .list-group-item),
+.sa-dark.sa-native :is(.popover-region-container, .popover-region-header-container, .popover-region-footer-container),
+.sa-dark.sa-workspace :is(.popover-region-container, .popover-region-header-container, .popover-region-footer-container) {
+    background-color: var(--sa-paper) !important;
+    color: var(--sa-ink);
+    border-color: var(--sa-border) !important;
+}
+.sa-dark.sa-native :is(#region-main, #page-header) :is(.text-dark, .text-body, .text-muted),
+.sa-dark.sa-native .form-defaultinfo,
+.sa-dark.sa-native .form-description {
+    color: var(--sa-muted) !important;
+}
+.sa-dark.sa-native .table :is(td, th),
+.sa-dark.sa-native .generaltable :is(td, th) {
+    border-color: var(--sa-border);
+}
+.sa-dark.sa-native .calendarwrapper td.today {
+    background-color: var(--sa-soft);
+}
+.sa-dark.sa-native .calendarwrapper .dayblank {
+    background-color: var(--sa-bg);
+}
+.sa-dark.sa-native #page-footer {
+    color: var(--sa-ink);
+    background-color: var(--sa-paper) !important;
+}
+@media (max-width: 767.98px) {
+    .sa-native :is(.calendar-controls, .calendarwrapper .header, .form-buttons) {
+        flex-wrap: wrap;
+        gap: .45rem;
+    }
+    .sa-native .calendarwrapper .calendartable {
+        table-layout: fixed;
+    }
+    .sa-native .calendarwrapper .calendartable td {
+        overflow-wrap: anywhere;
+    }
+}

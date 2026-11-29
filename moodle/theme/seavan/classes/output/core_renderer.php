@@ -128,6 +128,15 @@ class core_renderer extends \theme_boost\output\core_renderer {
         $system = context_system::instance();
         if ($path === '/message/index.php') {
             global $USER;
+            // The standalone inbox is open by default, unlike the navbar drawer.
+            $this->page->requires->js_init_code("
+                const inbox = document.querySelector('[data-region=message-index]');
+                if (inbox) {
+                    inbox.removeAttribute('aria-hidden');
+                    inbox.removeAttribute('aria-expanded');
+                    inbox.setAttribute('aria-label', 'گفت‌وگوهای مودل');
+                }
+            ");
             $links[] = $this->seavan_link('همهٔ گفت‌وگوها', 'i/sendmessage', '/message/index.php');
             $links[] = $this->seavan_link('درخواست‌های مخاطب', 'i/users', '/message/index.php', ['view' => 'contactrequests']);
             $links[] = $this->seavan_link('تنظیم اعلان‌ها', 'i/notifications', '/message/notificationpreferences.php');
@@ -167,7 +176,12 @@ class core_renderer extends \theme_boost\output\core_renderer {
             }
         }
         if ($links) {
-            $header .= $this->render_from_template('theme_seavan/account_actions', ['links' => $links]);
+            $label = match ($path) {
+                '/message/index.php' => 'گزینه‌های پیام‌رسان',
+                '/course/view.php' => 'ابزارهای دوره',
+                default => 'عملیات حساب کاربری',
+            };
+            $header .= $this->render_from_template('theme_seavan/account_actions', ['label' => $label, 'links' => $links]);
         }
         return $header;
     }

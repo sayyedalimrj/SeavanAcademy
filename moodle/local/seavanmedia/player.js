@@ -64,7 +64,9 @@ const on=(id,fn)=>{let el=document.getElementById(id);if(el)el.addEventListener(
 on('sam-back',()=>{v.currentTime=Math.max(0,v.currentTime-10);});
 on('sam-forward',()=>{v.currentTime=Math.min(v.duration||0,v.currentTime+10);});
 on('sam-restart',()=>{v.currentTime=0;});
-const playbackError=()=>{status.textContent='پخش این فایل ممکن نیست؛ فایل را دانلود کنید.';};
+const playbackError=()=>{status.textContent=config.downloadAllowed==='1'
+ ? 'این فایل پخش نشد. می‌توانید آن را از بخش دانلود دوره دریافت کنید.'
+ : 'پخش انجام نشد. صفحه را تازه کنید و از مرورگر به‌روز استفاده کنید.';};
 v.addEventListener('error',playbackError);if(player)player.on('error',playbackError);
 const speed=document.getElementById('sam-speed');if(speed){let r=store.get('seavan-media-speed');if(r&&[...speed.options].some(o=>o.value===r))speed.value=r;v.playbackRate=+speed.value;speed.addEventListener('change',()=>{v.playbackRate=+speed.value;});}
 v.addEventListener('ratechange',()=>{store.set('seavan-media-speed',String(v.playbackRate));if(speed&&[...speed.options].some(o=>o.value===String(v.playbackRate)))speed.value=String(v.playbackRate);});
@@ -104,6 +106,8 @@ window.require(['media_videojs/video-lazy'],async function(module){
    const media=player.el().querySelector('video,audio')||original;
    bindPlayback(media,player);
    player.el().dataset.seavanEngine='videojs';
+   const watermark=player.el().parentElement?.querySelector('.sam-watermark');
+   if(watermark)player.el().append(watermark);
    const bar=player.el().querySelector('.vjs-progress-holder');
    if(bar&&config.previewUrl&&Number(config.previewStep)>0&&Number(config.previewCount)>0){
       const tip=document.createElement('div');tip.className='sam-timepreview';tip.hidden=true;
