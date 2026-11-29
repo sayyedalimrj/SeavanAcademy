@@ -150,6 +150,16 @@ class core_renderer extends \theme_boost\output\core_renderer {
         } else if ($path === '/course/view.php' && isloggedin() && !isguestuser() && ($courseid = (int)$this->page->course->id) > SITEID) {
             $links[] = $this->seavan_link('ارتباطات دوره', 'i/sendmessage', '/local/seavanmedia/communication.php', ['id' => $courseid]);
         } else if ($path === '/admin/user.php') {
+            global $DB;
+            if (has_capability('moodle/user:update', $system)) {
+                $guest = guest_user();
+                $active = $DB->count_records_select('user', 'deleted = 0 AND suspended = 0 AND confirmed = 1 AND id <> ?',
+                    [$guest->id]);
+                $suspended = $DB->count_records_select('user', 'deleted = 0 AND suspended = 1 AND id <> ?', [$guest->id]);
+                $header .= $this->render_from_template('theme_seavan/user_overview', [
+                    'active' => $active, 'suspended' => $suspended,
+                ]);
+            }
             if (has_capability('moodle/site:uploadusers', $system)) {
                 $links[] = $this->seavan_link('ورود گروهی کاربران', 'i/enrolusers', '/local/seavanmedia/employees.php');
             }
@@ -170,6 +180,8 @@ class core_renderer extends \theme_boost\output\core_renderer {
                 }
                 if ($path !== '/user/preferences.php') {
                     $links[] = $this->seavan_link('تنظیمات حساب', 'i/settings', '/user/preferences.php');
+                    $links[] = $this->seavan_link('دوره‌های من', 'i/course', '/my/courses.php');
+                    $links[] = $this->seavan_link('کارنامهٔ من', 'i/report', '/grade/report/overview/index.php');
                 } else {
                     $links[] = $this->seavan_link('پروفایل من', 'i/user', '/user/profile.php');
                 }

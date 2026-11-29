@@ -1,6 +1,7 @@
 <?php
 require(__DIR__.'/../../config.php');
 require_once(__DIR__.'/lib.php');require_once(__DIR__.'/assets.php');
+require_once($CFG->dirroot . '/course/lib.php');
 
 $id=required_param('id',PARAM_INT);
 $course=local_seavanmedia_require_course($id);
@@ -72,8 +73,12 @@ if ($downloadallowed || ($protected && sam_download_enrolled($id, (int)$USER->id
         $downloadallowed ? 'دانلود دوره' : 'درخواست دسترسی دانلود', ['class' => $downloadallowed ? 'btn btn-primary' : 'btn btn-outline-primary']);
 }
 if (has_capability('moodle/course:manageactivities', $ctx)) {
-    echo html_writer::link(new moodle_url('/local/seavanmedia/checkpoints.php', ['id' => $id]), 'آزمون و نظرسنجی کنار ویدیو',
-        ['class' => 'btn btn-outline-primary']);
+    $checkpointurl = new moodle_url('/local/seavanmedia/checkpoints.php', ['id' => $id]);
+    echo html_writer::link($checkpointurl, 'آزمون و نظرسنجی کنار ویدیو', ['class' => 'btn btn-outline-primary']);
+    if (isset($videos[$key]) && has_capability('mod/choice:addinstance', $ctx) && course_allowed_module($course, 'choice')) {
+        $pollurl = new moodle_url($checkpointurl, ['session' => sam_session_id($videos[$key])], 'session-poll');
+        echo html_writer::link($pollurl, 'نظرسنجی این جلسه', ['class' => 'btn btn-outline-primary']);
+    }
 }
 echo html_writer::end_div();
 if(!$files){echo html_writer::div('فایل‌های این دوره هنوز در مسیر سرور در دسترس نیستند.','alert alert-info');echo html_writer::end_div();echo $OUTPUT->footer();exit;}

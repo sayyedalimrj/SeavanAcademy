@@ -35,7 +35,7 @@ $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $current = (Get-Content -LiteralPath $revisionFile -Raw).Trim()
 $baseIndex = [Array]::IndexOf([string[]]$manifest.bases, $current)
 if ($baseIndex -lt 0 -and $current -ne $manifest.release) {
-    throw "This patch requires Seavan Academy 1.2 through 1.7.2 Windows Native. Found release $current."
+    throw "This patch requires Seavan Academy 1.2 through 1.7.3 Windows Native. Found release $current."
 }
 $changed = @()
 foreach ($file in $manifest.files) {
@@ -56,7 +56,7 @@ foreach ($file in $manifest.files) {
     $changed += @{path = $file.path; before = $file.before[$baseIndex]; after = $file.after}
 }
 if (!$changed.Count -and $current -eq $manifest.release) {
-    Write-Host 'Seavan Academy 1.7.3 patch is already installed.'
+    Write-Host 'Seavan Academy 1.7.4 patch is already installed.'
     exit 0
 }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Action Stop
@@ -75,7 +75,7 @@ try {
             throw 'Seavan Academy started again. Stop it before retrying the patch.'
         }
     }
-    $backup = Join-Path $root ('patch-backups/1.7.3-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
+    $backup = Join-Path $root ('patch-backups/1.7.4-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmssfff'))
     [void][IO.Directory]::CreateDirectory($backup)
     Copy-Item -LiteralPath $revisionFile -Destination (Join-Path $backup 'RELEASE-COMMIT.txt')
     $applied = @()
@@ -109,4 +109,4 @@ try {
 } finally {
     if ($guard) { $guard.Dispose() }
 }
-Write-Host 'Seavan Academy 1.7.3 patch installed. Open START.cmd.'
+Write-Host 'Seavan Academy 1.7.4 patch installed. Open START.cmd.'

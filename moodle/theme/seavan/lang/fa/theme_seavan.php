@@ -7,3 +7,13 @@ $string['region-side-pre'] = 'بلوک‌ها';
 $string['fontregular'] = 'ایران‌سنس وب — وزن معمولی';
 $string['fontbold'] = 'ایران‌سنس وب — وزن ضخیم';
 $string['fontdesc'] = 'فایل WOFF2 یا WOFF دارای مجوز شرکت را بارگذاری کنید. فونت روی سرور داخلی ذخیره می‌شود و نیازی به اینترنت ندارد.';
+
+$string['palette'] = 'رنگ‌بندی آکادمی';
+$string['palettedesc'] = 'برای بازگرداندن آبی و زرد لوگو، رنگ‌بندی سیوان را انتخاب کنید.';
+$string['paletteseavan'] = 'سیوان · آبی و زرد';
+$string['paletteforest'] = 'سبز جنگلی';
+$string['paletteviolet'] = 'بنفش';
+$string['palettecustom'] = 'رنگ‌بندی سفارشی';
+$string['brandprimary'] = 'رنگ اصلی';
+$string['brandaccent'] = 'رنگ تأکیدی';
+$string['customcolordesc'] = 'این رنگ هنگام انتخاب رنگ‌بندی سفارشی اعمال می‌شود.';

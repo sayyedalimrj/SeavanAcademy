@@ -1,7 +1,7 @@
 name: Native Windows Moodle
 on:
   push:
-    branches: [release/windows-native, release/windows-patch-1.7.3]
+    branches: [release/windows-native, release/windows-patch-1.7.4]
   workflow_dispatch:
 
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.7.3' && '["1.2","1.7.2"]' || '["1.2"]') }}
+        base: ${{ fromJSON(github.ref_name == 'release/windows-patch-1.7.4' && '["1.2","1.7.3"]' || '["1.2"]') }}
     defaults:
       run:
         shell: powershell
@@ -43,7 +43,7 @@ jobs:
           Write-Output "::add-mask::$secret"
           Add-Content $env:GITHUB_ENV "SEAVAN_TEST_PASSWORD=$secret"
       - name: Build patch and stage original installed files
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           git fetch --depth 1 origin 136196ebbd75f41a14963296eae285a854fdd7df
@@ -61,6 +61,8 @@ jobs:
           git fetch --depth 1 origin 1afbd15ffd119ca98a1898258d01b491376425cd
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git fetch --depth 1 origin e228dbc36935da71562d613417be48e64c548209
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git fetch --depth 1 origin 7bb2e3276f3248813fc1fa8b33011bb316613e5b
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python patch-windows/build.py "$env:RUNNER_TEMP/patch.zip" --stage-base '${{ matrix.base }}'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -102,10 +104,10 @@ jobs:
           $fixture = & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/security-fixture.php
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $fixture | Set-Content -Encoding Ascii "$env:RUNNER_TEMP/seavan-fixture.json"
-          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.7.3') {
+          if ($env:GITHUB_REF_NAME -eq 'release/windows-patch-1.7.4') {
               & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/patch-learner.php
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              $patch = Join-Path (Get-Location).Path 'SeavanAcademy_Patch_1.7.3'
+              $patch = Join-Path (Get-Location).Path 'SeavanAcademy_Patch_1.7.4'
               if ('${{ matrix.base }}' -eq '1.2') {
                   Copy-Item -Path (Join-Path $patch '*') -Destination (Get-Location).Path -Recurse -Force
                   $patch = (Get-Location).Path
@@ -128,38 +130,38 @@ jobs:
           python tests/protected-playback.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify long media seeking in Chromium and Firefox
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           python tests/windows-media-browsers.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify evaluation, zero-percent reporting and quiz access
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           python tests/windows-patch.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check native Moodle appearance on desktop and phone
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           python tests/windows-ui.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         with:
           name: academy-appearance-${{ matrix.base }}
           path: |
             Seavan Academy/seavan-management.png
             Seavan Academy/seavan-user-form.png
       - name: Verify download requests, Moodle grants, archive bytes and revocation
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           python tests/windows-downloads.py "$env:RUNNER_TEMP/seavan-fixture.json"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify Moodle private messages, group visibility, notifications and CSV
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           $env:SEAVAN_NATIVE_STATE = Join-Path (Get-Location).Path 'local-data'
@@ -171,12 +173,18 @@ jobs:
           & local-data/runtime/php-8.3.37/php.exe -c local-data/php.ini tests/communications-fixture.php --verify
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         with:
           name: academy-messaging-${{ matrix.base }}
           path: |
             Seavan Academy/seavan-inbox.png
             Seavan Academy/seavan-inbox-mobile.png
+      - name: Verify the Academy palette, native user administration and session polls
+        if: github.ref_name == 'release/windows-patch-1.7.4'
+        working-directory: Seavan Academy
+        run: |
+          python tests/windows-brand-polls.py "$env:RUNNER_TEMP/seavan-fixture.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Restart and verify persisted password
         working-directory: Seavan Academy
         run: |
@@ -188,7 +196,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Process caddy,mariadbd,php-cgi | Select-Object Name,Id,WorkingSet64,PrivateMemorySize64 | Format-Table
       - name: Recover abandoned Academy services and restart with all preferred ports occupied
-        if: github.ref_name == 'release/windows-patch-1.7.3'
+        if: github.ref_name == 'release/windows-patch-1.7.4'
         working-directory: Seavan Academy
         run: |
           & tests/windows-port-recovery.ps1 "$env:RUNNER_TEMP/seavan-fixture.json"

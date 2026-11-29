@@ -1,13 +1,32 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
+/** Resolve the approved palette and accept only plain hexadecimal colours. */
+function theme_seavan_palette($theme): array {
+    $palettes = [
+        'seavan' => ['#173559', '#fcaf17'],
+        'forest' => ['#155448', '#65dba7'],
+        'violet' => ['#52397c', '#e5b7f0'],
+    ];
+    $choice = $theme->settings->palette ?? 'seavan';
+    if ($choice === 'custom') {
+        $colors = [$theme->settings->brandprimary ?? '', $theme->settings->brandaccent ?? ''];
+        if (preg_match('/^#[0-9a-f]{6}$/iD', $colors[0]) && preg_match('/^#[0-9a-f]{6}$/iD', $colors[1])) {
+            return $colors;
+        }
+    }
+    return $palettes[$choice] ?? $palettes['seavan'];
+}
+
 function theme_seavan_pre_scss($theme) {
-    return '$primary: #145c4b;' . "\n" . '$body-bg: #f4f6f3;' . "\n" .
-        '$body-color: #202f2b;' . "\n" . '$border-radius: .75rem;' . "\n" .
+    [$primary] = theme_seavan_palette($theme);
+    return '$primary: ' . $primary . ';' . "\n" . '$body-bg: #f2f5fa;' . "\n" .
+        '$body-color: #1a2a44;' . "\n" . '$border-radius: .75rem;' . "\n" .
         '$font-family-sans-serif: SeavanIRANSans, IRANSansWeb, IRANSans, SeavanVazirmatn, Tahoma, Arial, sans-serif;' . "\n";
 }
 function theme_seavan_extra_scss($theme) {
     global $CFG;
-    $css = '';
+    [$primary, $accent] = theme_seavan_palette($theme);
+    $css = ":root { --sa-brand: $primary; --sa-accent: $accent; }\n";
     foreach (['fontregular'=>[400,'IRANSansWeb'], 'fontbold'=>[700,'IRANSansWeb_Bold']] as $area=>[$weight,$filename]) {
         $url = $theme->setting_file_url($area, $area);
         if (!$url) {
@@ -33,7 +52,8 @@ function theme_seavan_extra_scss($theme) {
             $css .= "@font-face {font-family: SeavanVazirmatn; src: url('$url') format('woff2'); font-weight:$weight; font-display:swap;}\n";
         }
     }
-    return $css . file_get_contents(__DIR__ . '/style/seavan.css') . file_get_contents(__DIR__ . '/style/academy.css');
+    return $css . file_get_contents(__DIR__ . '/style/seavan.css') . file_get_contents(__DIR__ . '/style/academy.css')
+        . file_get_contents(__DIR__ . '/style/refinements.css');
 }
 function theme_seavan_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     if ($context->contextlevel !== CONTEXT_SYSTEM || !in_array($filearea, ['fontregular','fontbold'], true)) {

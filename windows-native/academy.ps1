@@ -470,7 +470,7 @@ function Start-Academy {
             Save-Settings $Config
         }
 
-        $releaseUpgrade = Join-Path $State 'windows-1.7-moodle-upgraded'
+        $releaseUpgrade = Join-Path $State 'windows-1.7.4-moodle-upgraded'
         if (!(Test-Path -LiteralPath $releaseUpgrade)) {
             Write-Host 'Updating Moodle notification settings and refreshing the theme cache...'
             Invoke-MoodlePhp @("$Site/admin/cli/upgrade.php", '--non-interactive') 'Moodle upgrade'

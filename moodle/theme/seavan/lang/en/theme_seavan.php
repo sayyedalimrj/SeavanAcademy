@@ -7,3 +7,13 @@ $string['region-side-pre'] = 'Blocks';
 $string['fontregular'] = 'IRANSans Web — regular';
 $string['fontbold'] = 'IRANSans Web — bold';
 $string['fontdesc'] = 'Upload a licensed WOFF2 or WOFF font file. It is stored locally.';
+
+$string['palette'] = 'Academy colours';
+$string['palettedesc'] = 'Choose Seavan to restore the logo’s blue and yellow colours.';
+$string['paletteseavan'] = 'Seavan · blue and yellow';
+$string['paletteforest'] = 'Forest';
+$string['paletteviolet'] = 'Violet';
+$string['palettecustom'] = 'Custom';
+$string['brandprimary'] = 'Primary colour';
+$string['brandaccent'] = 'Accent colour';
+$string['customcolordesc'] = 'Applied when the custom palette is selected.';
