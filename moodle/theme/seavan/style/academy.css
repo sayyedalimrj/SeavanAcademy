@@ -482,8 +482,10 @@ body.sa-dark {
     background: transparent;
     box-shadow: none;
 }
-#page-message-index.sa-native .message-app.main {
-    height: clamp(27rem, 100dvh - 13.5rem, 56rem);
+#page-message-index.sa-native #region-main .message-app.main {
+    height: calc(100dvh - 13.5rem);
+    min-height: 27rem;
+    max-height: 56rem;
     background: var(--sa-paper) !important;
     border: 1px solid var(--sa-border) !important;
     border-radius: 1rem;
@@ -584,8 +586,10 @@ body.sa-dark {
     transform: scaleX(-1);
 }
 @media (max-width: 767.98px) {
-    #page-message-index.sa-native .message-app.main {
-        height: clamp(25rem, 100dvh - 13rem, 48rem);
+    #page-message-index.sa-native #region-main .message-app.main {
+        height: calc(100dvh - 13rem);
+        min-height: 25rem;
+        max-height: 48rem;
     }
     .message-app .footer-container textarea {
         font-size: 1rem;

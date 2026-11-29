@@ -135,7 +135,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
                     ? $this->seavan_link('گفت‌وگو با مدیر', 'i/sendmessage', '/message/index.php', ['id' => $administrator->id])
                     : $this->seavan_link('ارسال درخواست به مدیر', 'i/email', '/local/seavanmedia/request.php', ['contact' => 1]);
             }
-        } else if ($path === '/course/view.php' && ($courseid = (int)$this->page->course->id) > SITEID) {
+        } else if ($path === '/course/view.php' && isloggedin() && !isguestuser() && ($courseid = (int)$this->page->course->id) > SITEID) {
             $links[] = $this->seavan_link('ارتباطات دوره', 'i/sendmessage', '/local/seavanmedia/communication.php', ['id' => $courseid]);
         } else if ($path === '/admin/user.php') {
             if (has_capability('moodle/site:uploadusers', $system)) {

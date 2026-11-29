@@ -33,7 +33,7 @@ if ($messaging) {
     if (has_capability('moodle/site:sendmessage', context_system::instance())) {
         $namefields = \core_user\fields::for_name()->get_required_fields();
         $fields = 'u.id,u.deleted,u.suspended,' . implode(',', array_map(static fn($field) => "u.$field", $namefields));
-        foreach (get_enrolled_users($context, 'moodle/course:update', 0, $fields, 'u.lastname, u.firstname, u.id', 0, 20, true) as $teacher) {
+        foreach (get_enrolled_users($context, 'moodle/grade:viewall', 0, $fields, 'u.lastname, u.firstname, u.id', 0, 20, true) as $teacher) {
             if ($teacher->id != $USER->id && !$teacher->deleted && !$teacher->suspended &&
                     \core_message\api::can_send_message($teacher->id, $USER->id)) {
                 $staff[] = [$teacher, new moodle_url('/message/index.php', ['id' => $teacher->id])];
