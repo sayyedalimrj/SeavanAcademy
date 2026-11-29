@@ -132,9 +132,15 @@ function Write-ProcessList {
 
 function Read-ProcessList {
     if (!(Test-Path -LiteralPath $ProcessFile)) { return }
-    $saved = Get-Content -LiteralPath $ProcessFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($property in $saved.PSObject.Properties) {
-        $Services[$property.Name] = $property.Value
+    try {
+        $saved = Get-Content -LiteralPath $ProcessFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($saved -is [pscustomobject]) {
+            foreach ($property in $saved.PSObject.Properties) {
+                $Services[$property.Name] = $property.Value
+            }
+        }
+    } catch {
+        Write-Warning 'Could not read the process list. Checking for this installation''s database process.'
     }
 }
 
@@ -183,14 +189,67 @@ function Wait-LocalPort([string]$Name) {
     throw "$Name did not open its local port. See local-data/$Name.err.log."
 }
 
+# Recover only the bundled executable launched with this installation's exact database configuration.
+function Find-OwnedDatabase {
+    if (Get-OwnedProcess 'db') { return }
+    $executable = [IO.Path]::GetFullPath((Get-Executable 'mariadb'))
+    if (!(Test-Path -LiteralPath $executable -PathType Leaf)) { return }
+    $config = Join-Path $State 'my.ini'
+    $arguments = @($config, $config.Replace('\', '/')) | ForEach-Object {
+        [regex]::Escape("--defaults-file=$_")
+    }
+    $configArgument = '(?:^|\s)(?:"(?:' + ($arguments -join '|') + ')"|(?:' + ($arguments -join '|') + '))(?=\s|$)'
+    foreach ($candidate in @(Get-CimInstance -ClassName Win32_Process -Filter "Name='mariadbd.exe'" -ErrorAction SilentlyContinue)) {
+        if ($candidate.ExecutablePath -ne $executable -or $candidate.CommandLine -notmatch $configArgument) { continue }
+        $process = Get-Process -Id $candidate.ProcessId -ErrorAction SilentlyContinue
+        if ($process -and $process.Path -eq $executable -and [Math]::Abs($process.StartTime.ToFileTimeUtc() - $candidate.CreationDate.ToFileTimeUtc()) -lt [TimeSpan]::TicksPerSecond) {
+            $Services['db'] = @{ id = $process.Id; path = $executable; started = [string]$process.StartTime.ToFileTimeUtc() }
+            Write-Host 'Recovered the existing Seavan Academy database process.'
+            return
+        }
+    }
+}
+
+function Select-DatabasePort([int]$PreferredPort) {
+    foreach ($port in (@($PreferredPort) + @(9336..9356) | Select-Object -Unique)) {
+        $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $port)
+        try {
+            $listener.ExclusiveAddressUse = $true
+            $listener.Start()
+            return $port
+        } catch [Net.Sockets.SocketException] {
+            continue
+        } finally {
+            $listener.Stop()
+        }
+    }
+    throw 'No free database port from 9336 to 9356. Seavan Academy could not start.'
+}
+
+function Save-Settings($Settings) {
+    Write-LocalText "$SettingsFile.tmp" ($Settings | ConvertTo-Json)
+    if (Test-Path -LiteralPath $SettingsFile) {
+        [IO.File]::Replace("$SettingsFile.tmp", $SettingsFile, "$SettingsFile.previous")
+        Remove-Item -LiteralPath "$SettingsFile.previous" -Force
+    } else {
+        [IO.File]::Move("$SettingsFile.tmp", $SettingsFile)
+    }
+}
+
 function Stop-Academy {
+    Find-OwnedDatabase
     foreach ($name in @('web', 'cron', 'php1', 'php2', 'db')) {
         $process = Get-OwnedProcess $name
         if (!$process) { continue }
         if ($name -eq 'db' -and (Test-Path -LiteralPath (Join-Path $State 'db-client.ini'))) {
             $admin = Join-Path (Split-Path -Parent (Get-Executable 'mariadb')) 'mariadb-admin.exe'
-            & $admin "--defaults-file=$State/db-client.ini" shutdown
-            if ($LASTEXITCODE -eq 0 -and $process.WaitForExit(12000)) { continue }
+            $connection = Get-NetTCPConnection -OwningProcess $process.Id -State Listen -ErrorAction SilentlyContinue
+            if ((Test-Path -LiteralPath $admin) -and ($connection | Where-Object {
+                    $_.LocalAddress -eq '127.0.0.1' -and $_.LocalPort -eq $Ports.db
+                })) {
+                & $admin "--defaults-file=$State/db-client.ini" "--port=$($Ports.db)" shutdown
+                if ($LASTEXITCODE -eq 0 -and $process.WaitForExit(12000)) { continue }
+            }
         }
         Stop-Process -InputObject $process -Force -ErrorAction SilentlyContinue
         [void]$process.WaitForExit(5000)
@@ -218,7 +277,7 @@ function Write-Configuration {
 basedir="$dbdir"
 datadir="$private/db"
 bind-address=127.0.0.1
-port=9336
+port=$($Ports.db)
 skip-name-resolve
 performance_schema=OFF
 innodb_buffer_pool_size=64M
@@ -232,7 +291,7 @@ collation-server=utf8mb4_unicode_ci
     Write-LocalText "$State/db-client.ini" @"
 [client]
 host=127.0.0.1
-port=9336
+port=$($Ports.db)
 protocol=tcp
 user=root
 password=$($Config.rootPassword)
@@ -304,13 +363,14 @@ function Test-Web {
 }
 
 function Start-Academy {
+    Find-OwnedDatabase
     $running = @('db', 'php1', 'php2', 'web') | Where-Object { Get-OwnedProcess $_ }
     if (@($running).Count -eq 4 -and (Test-Path -LiteralPath $Installed)) {
         Test-Web
         return
     }
     Stop-Academy
-    foreach ($port in $Ports.Values) {
+    foreach ($port in @($Ports.php1, $Ports.php2, $Ports.web)) {
         if (Test-LocalPort $port) { throw "Local port $port is already in use. Close the other service and start again." }
     }
     Get-Runtimes
@@ -321,14 +381,23 @@ function Start-Academy {
     if (!(Test-Path -LiteralPath $SettingsFile)) {
         $courses = Join-Path $Root 'courses'
         [void][IO.Directory]::CreateDirectory($courses)
-        Write-LocalText $SettingsFile (@{
+        Save-Settings @{
             rootPassword = New-Secret
             databasePassword = New-Secret
             bootstrapPassword = New-Secret
             courseFolder = 'courses'
-        } | ConvertTo-Json)
+        }
     }
     $Config = Get-Content -LiteralPath $SettingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $previousPort = $Ports.db
+    $Ports.db = Select-DatabasePort $previousPort
+    if ($Ports.db -ne $previousPort) {
+        Write-Host "Local database port $previousPort is busy. Seavan Academy will use $($Ports.db)."
+    }
+    if ('databasePort' -notin $Config.PSObject.Properties.Name -or $Config.databasePort -ne $Ports.db) {
+        $Config | Add-Member -MemberType NoteProperty -Name databasePort -Value $Ports.db -Force
+        Save-Settings $Config
+    }
     Write-Configuration
     $database = Get-Executable 'mariadb'
     $dbdir = Join-Path $State 'db'
@@ -367,7 +436,7 @@ function Start-Academy {
         }
         if ($Config.PSObject.Properties.Name -contains 'bootstrapPassword') {
             $Config.PSObject.Properties.Remove('bootstrapPassword')
-            Write-LocalText $SettingsFile ($Config | ConvertTo-Json)
+            Save-Settings $Config
         }
 
         $releaseUpgrade = Join-Path $State 'windows-1.7-moodle-upgraded'
@@ -414,6 +483,15 @@ if ($Action -in @('Start', 'Run')) { Protect-LocalState }
 $guard = [IO.File]::Open((Join-Path $State 'control.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
     Read-ProcessList
+    if (Test-Path -LiteralPath $SettingsFile) {
+        $startupSettings = Get-Content -LiteralPath $SettingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ('databasePort' -in $startupSettings.PSObject.Properties.Name) {
+            $port = 0
+            if ([int]::TryParse([string]$startupSettings.databasePort, [ref]$port) -and $port -ge 9336 -and $port -le 9356) {
+                $Ports.db = $port
+            }
+        }
+    }
     switch ($Action) {
         'Status' {
             if (Get-OwnedProcess 'web') { Write-Host $WebAddress } else { Write-Host 'Seavan Academy is stopped.' }
