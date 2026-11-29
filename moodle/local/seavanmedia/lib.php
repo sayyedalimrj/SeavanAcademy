@@ -309,6 +309,15 @@ function sam_protected_byte_range(string $header, int $size): ?array {
     return [$header, $start, $start + min($end - $start, 8 * 1024 * 1024 - 1)];
 }
 
+/** Reject an unsolicited media request without rendering a Moodle page into the stream. */
+function sam_reject_protected_media(): never {
+    \core\session\manager::write_close();
+    http_response_code(404);
+    header('Cache-Control: private, no-store');
+    header('Content-Length: 0');
+    exit;
+}
+
 /** Serve protected bytes only as a media subresource of the Academy player. */
 function sam_send_protected_media(int $courseid, string $file, string $variant, string $path, string $mime): void {
     global $SESSION, $USER;
@@ -322,17 +331,17 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
             ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin' || $referrer !== $player ||
             empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
             !hash_equals(hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
-        send_file_not_found();
+        sam_reject_protected_media();
     }
 
-    $handle = fopen($path, 'rb');
+    $handle = @fopen($path, 'rb');
     if (!$handle) {
-        send_file_not_found();
+        sam_reject_protected_media();
     }
     $stat = fstat($handle);
     if (!$stat) {
         fclose($handle);
-        send_file_not_found();
+        sam_reject_protected_media();
     }
     $size = $stat['size'];
     $range = sam_protected_byte_range($_SERVER['HTTP_RANGE'] ?? '', $size);

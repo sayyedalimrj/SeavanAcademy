@@ -41,6 +41,8 @@ with sync_playwright() as p:
     assert learner.request.get(stream, headers=player_headers | {'Sec-Fetch-Dest': 'document'}).status == 404
     assert learner.request.get(stream, headers=player_headers | {'Sec-Fetch-Site': 'cross-site'}).status == 404
     assert learner.request.get(stream, headers=player_headers | {'Referer': base + '/my/'}).status == 404
+    expired = origin + '/file.php?' + urlencode(token | {'until': 1})
+    assert learner.request.get(expired, headers=player_headers | {'Range': 'bytes=0-15'}).status == 404
     assert learner.request.get(stream, headers=player_headers).status == 416
     assert learner.request.get(stream, headers=player_headers | {'Range': 'bytes=0-15,20-25'}).status == 416
     assert learner.evaluate("async (url) => (await fetch(url, {headers: {Range: 'bytes=0-15'}})).status", stream) == 404
