@@ -88,6 +88,7 @@ try {
                 [void][IO.Directory]::CreateDirectory((Split-Path -Parent $saved))
                 Copy-Item -LiteralPath $target -Destination $saved
             }
+            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $target))
             $applied += $file
             Copy-Item -LiteralPath $source -Destination $target -Force
             if ((Get-FileHash -LiteralPath $target).Hash -ne $file.after) { throw "Copy failed: $($file.path)" }

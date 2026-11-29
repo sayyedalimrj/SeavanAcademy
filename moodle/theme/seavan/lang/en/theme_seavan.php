@@ -16,4 +16,4 @@ $string['paletteviolet'] = 'Violet';
 $string['palettecustom'] = 'Custom';
 $string['brandprimary'] = 'Primary colour';
 $string['brandaccent'] = 'Accent colour';
-$string['customcolordesc'] = 'Applied when the custom palette is selected.';
+$string['customcolordesc'] = 'Enter a hexadecimal colour such as #173559 for the custom palette.';

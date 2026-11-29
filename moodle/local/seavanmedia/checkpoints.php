@@ -43,7 +43,14 @@ if (data_submitted()) {
             }
             if ($action === 'createpoll') {
                 require_capability('mod/choice:addinstance', $context);
-                [$module] = can_add_moduleinfo($course, 'choice', 0);
+                $section = 0;
+                foreach (get_fast_modinfo($course)->get_instances_of('url') as $cm) {
+                    if ($cm->idnumber === 'seavan-session-' . $session && !$cm->deletioninprogress) {
+                        $section = $cm->sectionnum;
+                        break;
+                    }
+                }
+                [$module] = can_add_moduleinfo($course, 'choice', $section);
                 $question = trim(required_param('question', PARAM_TEXT));
                 $lines = preg_split('/\R/u', required_param('options', PARAM_RAW));
                 $options = array_values(array_unique(array_filter(array_map(
@@ -60,7 +67,7 @@ if (data_submitted()) {
                 if (!$existing) {
                     $transaction = $DB->start_delegated_transaction();
                     $poll = add_moduleinfo((object)[
-                        'modulename' => 'choice', 'module' => $module->id, 'section' => 0, 'visible' => 1,
+                        'modulename' => 'choice', 'module' => $module->id, 'section' => $section, 'visible' => 1,
                         'name' => $question, 'intro' => '', 'introformat' => FORMAT_HTML, 'cmidnumber' => $pollkey,
                         'option' => $options, 'display' => CHOICE_DISPLAY_VERTICAL, 'publish' => CHOICE_PUBLISH_ANONYMOUS,
                         'showresults' => CHOICE_SHOWRESULTS_NOT, 'allowupdate' => 0, 'allowmultiple' => 0,

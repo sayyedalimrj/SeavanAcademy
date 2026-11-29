@@ -32,7 +32,7 @@ jobs:
           $components = Get-Content windows-native/dependencies.json -Raw | ConvertFrom-Json
           foreach ($component in $components.PSObject.Properties) {
               Write-Host "Staging $($component.Name)..."
-              curl.exe --fail --silent --show-error --location --retry 2 --max-time 90 $component.Value.url --output "windows-native/offline/$($component.Name).zip"
+              curl.exe --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 360 $component.Value.url --output "windows-native/offline/$($component.Name).zip"
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           python -m pip install playwright==1.51.0

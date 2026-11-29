@@ -10,9 +10,14 @@ function theme_seavan_palette($theme): array {
     $choice = $theme->settings->palette ?? 'seavan';
     if ($choice === 'custom') {
         $colors = [$theme->settings->brandprimary ?? '', $theme->settings->brandaccent ?? ''];
-        if (preg_match('/^#[0-9a-f]{6}$/iD', $colors[0]) && preg_match('/^#[0-9a-f]{6}$/iD', $colors[1])) {
-            return $colors;
+        foreach ($colors as &$color) {
+            if (!preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/iD', $color, $match)) {
+                return $palettes['seavan'];
+            }
+            $hex = $match[1];
+            $color = '#' . (strlen($hex) === 3 ? $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2] : $hex);
         }
+        return $colors;
     }
     return $palettes[$choice] ?? $palettes['seavan'];
 }
@@ -26,7 +31,13 @@ function theme_seavan_pre_scss($theme) {
 function theme_seavan_extra_scss($theme) {
     global $CFG;
     [$primary, $accent] = theme_seavan_palette($theme);
-    $css = ":root { --sa-brand: $primary; --sa-accent: $accent; }\n";
+    $linear = static function(string $channel): float {
+        $value = hexdec($channel) / 255;
+        return $value <= .04045 ? $value / 12.92 : (($value + .055) / 1.055) ** 2.4;
+    };
+    [$red, $green, $blue] = array_map($linear, str_split(substr($accent, 1), 2));
+    $accentink = (.2126 * $red + .7152 * $green + .0722 * $blue) > .179 ? '#000' : '#fff';
+    $css = ":root { --sa-brand: $primary; --sa-accent: $accent; --sa-on-accent: $accentink; }\n";
     foreach (['fontregular'=>[400,'IRANSansWeb'], 'fontbold'=>[700,'IRANSansWeb_Bold']] as $area=>[$weight,$filename]) {
         $url = $theme->setting_file_url($area, $area);
         if (!$url) {

@@ -16,4 +16,4 @@ $string['paletteviolet'] = 'بنفش';
 $string['palettecustom'] = 'رنگ‌بندی سفارشی';
 $string['brandprimary'] = 'رنگ اصلی';
 $string['brandaccent'] = 'رنگ تأکیدی';
-$string['customcolordesc'] = 'این رنگ هنگام انتخاب رنگ‌بندی سفارشی اعمال می‌شود.';
+$string['customcolordesc'] = 'برای رنگ‌بندی سفارشی یک کد هگز بنویسید، مثل ‎#173559‎.';

@@ -32,10 +32,13 @@ def brand_colors(page):
     }""")
 
 
-def set_palette(page, name):
+def set_palette(page, name, colors=None):
     page.goto(settings)
     select = page.locator('select[name="s_theme_seavan_palette"]')
     select.select_option(name)
+    if colors:
+        for key, color in zip(('brandprimary', 'brandaccent'), colors):
+            page.locator(f'input[name="s_theme_seavan_{key}"]').fill(color)
     with page.expect_navigation(wait_until='domcontentloaded'):
         select.evaluate('(field) => field.form.requestSubmit()')
 
@@ -52,6 +55,9 @@ with sync_playwright() as runner:
     admin.goto(base + '/user/profile.php')
     assert brand_colors(admin) == ['#155448', '#65dba7']
     expect(admin.get_by_role('link', name='ویرایش اطلاعات')).to_be_visible()
+    set_palette(admin, 'custom', ['#2768aa', '#123'])
+    admin.goto(base + '/user/profile.php')
+    assert brand_colors(admin) == ['#2768aa', '#112233']
     set_palette(admin, 'seavan')
     admin.goto(base + '/user/profile.php')
     assert brand_colors(admin) == ['#173559', '#fcaf17']
@@ -69,6 +75,9 @@ with sync_playwright() as runner:
     link = admin.get_by_role('link', name=question, exact=True)
     expect(link).to_have_count(1)
     choice = urlsplit(link.get_attribute('href'))
+    admin.goto(base + '/course/view.php?' + urlencode({'id': fixture['course']}))
+    section = admin.locator('.course-section').filter(has_text='Chapter 1').first
+    expect(section.get_by_role('link', name=question, exact=False)).to_be_visible()
 
     student = browser.new_page()
     sign_in(student, 'ci-unstarted', 'Ci-Test-Only!2026')
