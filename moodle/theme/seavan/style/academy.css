@@ -472,6 +472,9 @@ body.sa-dark {
 #page-message-index.sa-native #page-header {
     display: block;
 }
+#page-message-index.sa-native #page-header h1 {
+    margin: 0;
+}
 #page-message-index.sa-native #region-main,
 #page-message-index.sa-native #region-main > [role="main"] {
     height: auto;
@@ -540,9 +543,12 @@ body.sa-dark {
     border-radius: .85rem !important;
     padding-block: .58rem !important;
     padding-inline: .78rem !important;
+    width: fit-content;
+    max-width: 82%;
     color: var(--sa-ink);
 }
 .message-app .body-container .message.send {
+    margin-inline-start: auto !important;
     background-color: var(--sa-message-sent);
     border-end-end-radius: .24rem !important;
 }

@@ -3,8 +3,10 @@ import csv
 from io import StringIO
 import json
 import os
+import re
 import sys
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -18,10 +20,14 @@ group = f"{base}/message/index.php?convid={people['group']}"
 inbox = '[data-region="message-index"]'
 message = inbox + ' [data-region="message"]'
 test_password = 'Ci-Test-Only!2026'
+run = uuid4().hex[:8]
+private_message = f'پیام خصوصی آکادمی از مدیر {run}'
+private_reply = f'پاسخ فراگیر به مدیر {run}'
+group_message = f'پیام گروهی خصوصی واحد آموزش {run}'
 
 
 def login(page, username, password=test_password):
-    page.goto(base + '/login/index.php')
+    page.goto(base + '/login/index.php?lang=fa')
     page.locator('#username').fill(username)
     page.locator('#password').fill(password)
     page.locator('#loginbtn').click()
@@ -50,19 +56,19 @@ with sync_playwright() as test:
     expect(manager.get_by_role('heading', name='پیام‌رسان')).to_be_visible()
     expect(manager.get_by_role('link', name='درخواست‌های مخاطب', exact=True)).to_be_visible()
     expect(manager.get_by_role('link', name='تنظیم اعلان‌ها', exact=True)).to_be_visible()
-    send(manager, 'پیام خصوصی آکادمی از مدیر')
+    send(manager, private_message)
     manager.screenshot(path='seavan-inbox.png')
     learner.goto(f"{base}/message/index.php?id={people['admin']}")
-    expect(learner.locator(message).filter(has_text='پیام خصوصی آکادمی از مدیر')).to_be_visible()
-    send(learner, 'پاسخ فراگیر به مدیر')
+    expect(learner.locator(message).filter(has_text=private_message)).to_be_visible()
+    send(learner, private_reply)
     manager.reload()
-    expect(manager.locator(message).filter(has_text='پاسخ فراگیر به مدیر')).to_be_visible()
+    expect(manager.locator(message).filter(has_text=private_reply)).to_be_visible()
     manager.goto(base + '/message/index.php?view=contactrequests')
     expect(manager.locator(inbox + ' [data-region="view-contacts"]:visible').first).to_be_visible()
     keyboard_setting = manager.get_by_role('link', name='تنظیم اعلان‌ها', exact=True)
     keyboard_setting.click()
     expect(manager).to_have_url(base + '/message/notificationpreferences.php')
-    expect(manager.locator('body')).to_contain_text('نتیجهٔ درخواست دسترسی به دوره')
+    expect(manager.get_by_role('rowheader', name=re.compile('^(Course access decisions|نتیجهٔ درخواست دسترسی به دوره)$'))).to_be_visible()
     print('PASS: two-way Moodle private messaging, recipient history, contact requests and notification settings.', flush=True)
 
     learner.goto(communication)
@@ -71,21 +77,21 @@ with sync_playwright() as test:
     expect(learner.locator('[data-communication="manage-groups"]')).to_have_count(0)
     learner.get_by_role('link', name='CI Training Group باز کردن گفت‌وگوی گروه').click()
     expect(learner).to_have_url(group)
-    send(learner, 'پیام گروهی خصوصی واحد آموزش')
+    send(learner, group_message)
     manager.goto(group)
-    expect(manager.locator(message).filter(has_text='پیام گروهی خصوصی واحد آموزش')).to_be_visible()
+    expect(manager.locator(message).filter(has_text=group_message)).to_be_visible()
     colleague.goto(communication)
     expect(colleague.locator('[data-communication="group"]')).to_have_count(0)
     colleague.goto(group)
-    expect(colleague.locator(message).filter(has_text='پیام گروهی خصوصی واحد آموزش')).to_have_count(0)
+    expect(colleague.locator(message).filter(has_text=group_message)).to_have_count(0)
     expect(colleague.locator(inbox + ' [data-region="send-message-txt"]:visible')).to_have_count(0)
     print('PASS: actual Moodle group conversation is visible to members only; course announcements are discoverable.', flush=True)
 
     learner.set_viewport_size({'width': 390, 'height': 844})
     learner.goto(group)
-    expect(learner.locator(message).filter(has_text='پیام گروهی خصوصی واحد آموزش')).to_be_visible()
+    expect(learner.locator(message).filter(has_text=group_message)).to_be_visible()
     learner.locator('[data-sa-theme-toggle]').click()
-    expect(learner.locator('body.sa-dark')).to_be_visible()
+    expect(learner.locator('body.sa-dark.dir-rtl')).to_be_visible()
     assert learner.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
     learner.screenshot(path='seavan-inbox-mobile.png')
 

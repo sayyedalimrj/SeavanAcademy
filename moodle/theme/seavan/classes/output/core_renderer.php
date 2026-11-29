@@ -102,12 +102,15 @@ class core_renderer extends \theme_boost\output\core_renderer {
     /** Give native account screens a task title while retaining Moodle's profile header. */
     public function context_header($headerinfo = null, $headinglevel = 1): string {
         if ($headerinfo === null) {
-            $heading = match ($this->seavan_path()) {
+            $path = $this->seavan_path();
+            if ($path === '/message/index.php') {
+                return \html_writer::div(\html_writer::tag('h1', 'پیام‌رسان'), 'page-context-header');
+            }
+            $heading = match ($path) {
                 '/admin/user.php' => 'مدیریت کاربران',
                 '/user/editadvanced.php' => (int)$this->page->url->get_param('id') === -1 ? 'ساخت حساب همکار' : 'ویرایش حساب کاربری',
                 '/user/edit.php' => 'ویرایش پروفایل',
                 '/user/preferences.php' => 'تنظیمات حساب',
-                '/message/index.php' => 'پیام‌رسان',
                 default => null,
             };
             if ($heading !== null) {
