@@ -28,7 +28,10 @@ def sign_in(page, user, password):
 def brand_colors(page):
     return page.evaluate("""() => {
         const css = getComputedStyle(document.documentElement);
-        return ['--sa-brand', '--sa-accent'].map(name => css.getPropertyValue(name).trim().toLowerCase());
+        return ['--sa-brand', '--sa-accent'].map(name => {
+            const color = css.getPropertyValue(name).trim().toLowerCase();
+            return /^#[0-9a-f]{3}$/.test(color) ? '#' + [...color.slice(1)].map(ch => ch + ch).join('') : color;
+        });
     }""")
 
 
