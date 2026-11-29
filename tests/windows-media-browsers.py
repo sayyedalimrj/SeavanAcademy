@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from playwright.sync_api import sync_playwright
 
-base = 'http://127.0.0.1:8080'
+base = os.getenv('SEAVAN_TEST_URL', 'http://127.0.0.1:8080')
 with open(sys.argv[1], encoding='ascii') as source:
     fixture = json.load(source)
 assert fixture['seekkey'], 'Expected a media fixture larger than one protected response'
@@ -19,6 +19,12 @@ def probe(browser, engine):
     page.locator('#password').fill(os.environ['SEAVAN_TEST_PASSWORD'])
     page.locator('#loginbtn').click()
     page.wait_for_url(lambda url: '/login/index.php' not in url)
+    if os.getenv('SEAVAN_TEST_URL'):
+        page.goto(f"{base}/course/view.php?id={fixture['course']}")
+        lesson = page.get_by_role('link', name='02 - Browser', exact=False).first
+        assert lesson.is_visible()
+        lesson.click()
+        page.wait_for_url(f'{base}/local/seavanmedia/view.php?**')
     view = base + '/local/seavanmedia/view.php?'
     page.goto(view + urlencode({'id': fixture['other'], 'file': fixture['seekkey'], 'native': 1}))
     player = page.locator('#sam-player')

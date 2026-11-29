@@ -17,7 +17,7 @@ $CFG->dbuser = 'moodle';
 $CFG->dbpass = $settings['databasePassword'];
 $CFG->prefix = 'mdl_';
 $CFG->dboptions = ['dbpersist' => 0, 'dbport' => (int)($settings['databasePort'] ?? 9336), 'dbsocket' => '', 'dbcollation' => 'utf8mb4_unicode_ci'];
-$CFG->wwwroot = 'http://127.0.0.1:8080';
+$CFG->wwwroot = 'http://127.0.0.1:' . (int)($settings['webPort'] ?? 8080);
 $CFG->dataroot = str_replace(chr(92), '/', $statepath) . '/data';
 $coursefolder = $settings['courseFolder'] === 'courses' ? dirname(__DIR__) . '/courses' : $settings['courseFolder'];
 $CFG->seavanmediaroots = ['main' => str_replace(chr(92), '/', $coursefolder)];

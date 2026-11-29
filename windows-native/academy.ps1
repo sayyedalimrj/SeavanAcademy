@@ -20,13 +20,14 @@ $SettingsFile = Join-Path $State 'settings.json'
 $ProcessFile = Join-Path $State 'processes.json'
 $Installed = Join-Path $State 'installed'
 $PhpIni = Join-Path $State 'php.ini'
-$WebAddress = 'http://127.0.0.1:8080'
 $env:SEAVAN_NATIVE_STATE = $State
 $env:SEAVAN_BIND_IP = '127.0.0.1'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Services = [ordered]@{}
 $Ports = @{ db = 9336; php1 = 9081; php2 = 9082; web = 8080 }
+$PortSettings = [ordered]@{ db = 'databasePort'; php1 = 'php1Port'; php2 = 'php2Port'; web = 'webPort' }
+$PortOptions = @{ db = (9336..9356); php1 = (9083..9199); php2 = (9083..9199); web = (8081..8180) }
 
 function Write-LocalText([string]$Path, [string]$Content) {
     [IO.File]::WriteAllText($Path, $Content, $Utf8)
@@ -140,7 +141,7 @@ function Read-ProcessList {
             }
         }
     } catch {
-        Write-Warning 'Could not read the process list. Checking for this installation''s database process.'
+        Write-Warning 'Could not read the process list. Checking for this installation''s background services.'
     }
 }
 
@@ -189,28 +190,50 @@ function Wait-LocalPort([string]$Name) {
     throw "$Name did not open its local port. See local-data/$Name.err.log."
 }
 
-# Recover only the bundled executable launched with this installation's exact database configuration.
-function Find-OwnedDatabase {
-    if (Get-OwnedProcess 'db') { return }
-    $executable = [IO.Path]::GetFullPath((Get-Executable 'mariadb'))
-    if (!(Test-Path -LiteralPath $executable -PathType Leaf)) { return }
-    $config = "$State/my.ini"
-    $arguments = @(($config -split '[\\/]') | ForEach-Object { [regex]::Escape($_) })
-    $assignment = '--defaults-file=' + ($arguments -join '[\\/]')
-    $configArgument = '(?:^|\s)(?:"' + $assignment + '"|' + $assignment + ')(?=\s|$)'
-    foreach ($candidate in @(Get-CimInstance -ClassName Win32_Process -Filter "Name='mariadbd.exe'" -ErrorAction SilentlyContinue)) {
-        if ($candidate.ExecutablePath -ne $executable -or $candidate.CommandLine -notmatch $configArgument) { continue }
-        $process = Get-Process -Id $candidate.ProcessId -ErrorAction SilentlyContinue
-        if ($process -and $process.Path -eq $executable -and [Math]::Abs($process.StartTime.ToFileTimeUtc() - $candidate.CreationDate.ToFileTimeUtc()) -lt [TimeSpan]::TicksPerSecond) {
-            $Services['db'] = @{ id = $process.Id; path = $executable; started = [string]$process.StartTime.ToFileTimeUtc() }
-            Write-Host 'Recovered the existing Seavan Academy database process.'
-            return
+# A previous launcher may have been closed before recording its child processes.
+function Get-ArgumentPattern([string]$Value) {
+    $parts = @(($Value -split '[\\/]') | ForEach-Object { [regex]::Escape($_) })
+    $escaped = $parts -join '[\\/]'
+    return '(?:^|\s)(?:"' + $escaped + '"|' + $escaped + ')(?=\s|$)'
+}
+
+function Find-OwnedServices {
+    $php = [IO.Path]::GetFullPath((Get-Executable 'php'))
+    $phpCgi = Join-Path (Split-Path -Parent $php) 'php-cgi.exe'
+    $phpConfig = (Get-ArgumentPattern '-c') + (Get-ArgumentPattern $PhpIni)
+    $profiles = @{
+        db = @{ exe = [IO.Path]::GetFullPath((Get-Executable 'mariadb')); args = @((Get-ArgumentPattern "--defaults-file=$State/my.ini")) }
+        web = @{ exe = [IO.Path]::GetFullPath((Get-Executable 'caddy')); args = @((Get-ArgumentPattern '--config'), (Get-ArgumentPattern "$State/Caddyfile")) }
+        php1 = @{ exe = $phpCgi; args = @($phpConfig, (Get-ArgumentPattern '-b'), (Get-ArgumentPattern "127.0.0.1:$($Ports.php1)")) }
+        php2 = @{ exe = $phpCgi; args = @($phpConfig, (Get-ArgumentPattern '-b'), (Get-ArgumentPattern "127.0.0.1:$($Ports.php2)")) }
+        cron = @{ exe = $php; args = @($phpConfig, (Get-ArgumentPattern "$Site/admin/cli/cron.php")) }
+    }
+    $missing = @($profiles.Keys | Where-Object {
+        (Test-Path -LiteralPath $profiles[$_].exe -PathType Leaf) -and !(Get-OwnedProcess $_)
+    })
+    if (!$missing.Count) { return }
+
+    $filter = ($missing | ForEach-Object { "Name='$([IO.Path]::GetFileName($profiles[$_].exe))'" } | Select-Object -Unique) -join ' OR '
+    $processes = @(Get-CimInstance -ClassName Win32_Process -Filter $filter -ErrorAction SilentlyContinue)
+    foreach ($name in $missing) {
+        $profile = $profiles[$name]
+        foreach ($candidate in $processes) {
+            if ($candidate.ExecutablePath -ne $profile.exe -or !$candidate.CreationDate) { continue }
+            if ($profile.args | Where-Object { $candidate.CommandLine -notmatch $_ }) { continue }
+            $process = Get-Process -Id $candidate.ProcessId -ErrorAction SilentlyContinue
+            if ($process -and $process.Path -eq $profile.exe -and
+                [Math]::Abs($process.StartTime.ToFileTimeUtc() - $candidate.CreationDate.ToFileTimeUtc()) -lt [TimeSpan]::TicksPerSecond) {
+                $Services[$name] = @{ id = $process.Id; path = $profile.exe; started = [string]$process.StartTime.ToFileTimeUtc() }
+                Write-Host "Recovered Seavan Academy service: $name"
+                break
+            }
         }
     }
 }
 
-function Select-DatabasePort([int]$PreferredPort) {
-    foreach ($port in (@($PreferredPort) + @(9336..9356) | Select-Object -Unique)) {
+function Select-ServicePort([int]$Preferred, [int[]]$Alternatives, [int[]]$Assigned) {
+    foreach ($port in (@($Preferred) + $Alternatives | Select-Object -Unique)) {
+        if ($port -in $Assigned) { continue }
         $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $port)
         try {
             $listener.ExclusiveAddressUse = $true
@@ -222,7 +245,11 @@ function Select-DatabasePort([int]$PreferredPort) {
             $listener.Stop()
         }
     }
-    throw 'No free database port from 9336 to 9356. Seavan Academy could not start.'
+    throw "No free port available for the local service normally using $Preferred."
+}
+
+function Get-WebAddress {
+    return "http://127.0.0.1:$($Ports.web)"
 }
 
 function Save-Settings($Settings) {
@@ -236,7 +263,7 @@ function Save-Settings($Settings) {
 }
 
 function Stop-Academy {
-    Find-OwnedDatabase
+    Find-OwnedServices
     foreach ($name in @('web', 'cron', 'php1', 'php2', 'db')) {
         $process = Get-OwnedProcess $name
         if (!$process) { continue }
@@ -332,12 +359,12 @@ date.timezone=Asia/Tehran
     auto_https off
     persist_config off
 }
-http://127.0.0.1:8080 {
+$(Get-WebAddress) {
     bind 127.0.0.1
     root * "$webroot"
     @private path_regexp private (?i)(^|/)([.][^/]*|(?:cli|tests|vendor|fixtures|node_modules)(?:/|$)|(?:config[.]php|composer[.](?:json|lock)|phpunit[.]xml[.]dist)(?:/|$))
     respond @private 404
-    php_fastcgi 127.0.0.1:9081 127.0.0.1:9082 {
+    php_fastcgi 127.0.0.1:$($Ports.php1) 127.0.0.1:$($Ports.php2) {
         lb_policy least_conn
         lb_try_duration 2s
         read_timeout 5m
@@ -355,23 +382,20 @@ http://127.0.0.1:8080 {
 }
 
 function Test-Web {
-    $result = Invoke-WebRequest -Uri "$WebAddress/login/index.php" -UseBasicParsing -TimeoutSec 90
+    $result = Invoke-WebRequest -Uri "$(Get-WebAddress)/login/index.php" -UseBasicParsing -TimeoutSec 90
     if ($result.StatusCode -ne 200 -or $result.Content -notmatch 'name="logintoken"') {
         throw 'Moodle did not show the login form. See local-data/php.log.'
     }
 }
 
 function Start-Academy {
-    Find-OwnedDatabase
+    Find-OwnedServices
     $running = @('db', 'php1', 'php2', 'web') | Where-Object { Get-OwnedProcess $_ }
     if (@($running).Count -eq 4 -and (Test-Path -LiteralPath $Installed)) {
         Test-Web
         return
     }
     Stop-Academy
-    foreach ($port in @($Ports.php1, $Ports.php2, $Ports.web)) {
-        if (Test-LocalPort $port) { throw "Local port $port is already in use. Close the other service and start again." }
-    }
     Get-Runtimes
     $php = Get-Executable 'php'
     try { Invoke-Checked $php @('-n', '-v') 'Windows PHP' | Out-Null } catch {
@@ -388,15 +412,23 @@ function Start-Academy {
         }
     }
     $Config = Get-Content -LiteralPath $SettingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    $previousPort = $Ports.db
-    $Ports.db = Select-DatabasePort $previousPort
-    if ($Ports.db -ne $previousPort) {
-        Write-Host "Local database port $previousPort is busy. Seavan Academy will use $($Ports.db)."
+    $assigned = @()
+    $settingsChanged = $false
+    foreach ($service in $PortSettings.Keys) {
+        $previous = $Ports[$service]
+        $port = Select-ServicePort $previous $PortOptions[$service] $assigned
+        $Ports[$service] = $port
+        $assigned += $port
+        if ($port -ne $previous) {
+            Write-Host "Port $previous is busy. Seavan Academy will use $port for $service."
+        }
+        $setting = $PortSettings[$service]
+        if ($setting -notin $Config.PSObject.Properties.Name -or $Config.$setting -ne $port) {
+            $Config | Add-Member -MemberType NoteProperty -Name $setting -Value $port -Force
+            $settingsChanged = $true
+        }
     }
-    if ('databasePort' -notin $Config.PSObject.Properties.Name -or $Config.databasePort -ne $Ports.db) {
-        $Config | Add-Member -MemberType NoteProperty -Name databasePort -Value $Ports.db -Force
-        Save-Settings $Config
-    }
+    if ($settingsChanged) { Save-Settings $Config }
     Write-Configuration
     $database = Get-Executable 'mariadb'
     $dbdir = Join-Path $State 'db'
@@ -446,6 +478,7 @@ function Start-Academy {
             Write-LocalText $releaseUpgrade '1'
         }
 
+        Invoke-MoodlePhp @("$PSScriptRoot/refresh-media-links.php") 'Academy media links'
         $phpCgi = Join-Path (Split-Path -Parent $php) 'php-cgi.exe'
         $env:PHP_FCGI_MAX_REQUESTS = '0'
         foreach ($name in @('php1', 'php2')) {
@@ -484,16 +517,19 @@ try {
     Read-ProcessList
     if (Test-Path -LiteralPath $SettingsFile) {
         $startupSettings = Get-Content -LiteralPath $SettingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ('databasePort' -in $startupSettings.PSObject.Properties.Name) {
+        foreach ($service in $PortSettings.Keys) {
+            $setting = $PortSettings[$service]
             $port = 0
-            if ([int]::TryParse([string]$startupSettings.databasePort, [ref]$port) -and $port -ge 9336 -and $port -le 9356) {
-                $Ports.db = $port
+            if ($setting -in $startupSettings.PSObject.Properties.Name -and
+                [int]::TryParse([string]$startupSettings.$setting, [ref]$port) -and
+                ($port -eq $Ports[$service] -or $port -in $PortOptions[$service])) {
+                $Ports[$service] = $port
             }
         }
     }
     switch ($Action) {
         'Status' {
-            if (Get-OwnedProcess 'web') { Write-Host $WebAddress } else { Write-Host 'Seavan Academy is stopped.' }
+            if (Get-OwnedProcess 'web') { Write-Host (Get-WebAddress) } else { Write-Host 'Seavan Academy is stopped.' }
         }
         'Stop' { Stop-Academy; Write-Host 'Seavan Academy is stopped.' }
         'Sync' {
@@ -502,8 +538,8 @@ try {
         }
         default {
             Start-Academy
-            Write-Host "Seavan Academy is ready at $WebAddress"
-            if (!$NoBrowser) { Start-Process $WebAddress }
+            Write-Host "Seavan Academy is ready at $(Get-WebAddress)"
+            if (!$NoBrowser) { Start-Process (Get-WebAddress) }
         }
     }
 } finally {
