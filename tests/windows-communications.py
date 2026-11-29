@@ -112,7 +112,12 @@ with sync_playwright() as test:
         manager.get_by_role('button', name='دانلود گزارش CSV').click()
     with saved.value.path().open(encoding='utf-8-sig') as exported:
         records = {row[0]: row[1:] for row in csv.reader(StringIO(exported.read()))}
-    assert records['CI Unstarted'] == ['0', '2'], records
+    assert records['Admin User'] == ['0', '2'], records
+    summary = manager.locator('.sa-watching-summary')
+    for participant in ('CI Learner', 'CI Unstarted'):
+        row = summary.get_by_role('row').filter(has_text=participant)
+        displayed = row.get_by_role('cell').nth(1).inner_text().strip().removesuffix('٪')
+        assert records[participant] == [displayed, '2'], records
     assert float(records['CI Learner'][0]) > 0, records
     assert 'attachment' not in learner.request.get(watch + '&export=1').headers.get('content-disposition', '')
     print('PASS: mobile RTL chat, manager tools and permission-bound Excel-readable CSV, including zero percent.', flush=True)
