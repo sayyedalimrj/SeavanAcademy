@@ -28,14 +28,8 @@ manifest = {'bases': list(BASES.values()), 'release': release, 'files': []}
 
 
 def old_bytes(commit, path):
-    result = subprocess.run(['git', 'cat-file', 'blob', f'{commit}:{path}'], capture_output=True)
-    if result.returncode == 0:
-        return result.stdout
-    if b'does not exist' in result.stderr or b'not a valid object name' in result.stderr:
-        # Distinguish an added file from an unavailable base object.
-        subprocess.run(['git', 'cat-file', '-e', f'{commit}^{{tree}}'], check=True)
-        return None
-    raise RuntimeError(result.stderr.decode(errors='replace'))
+    entry = subprocess.check_output(['git', 'ls-tree', '-z', commit, '--', path])
+    return subprocess.check_output(['git', 'cat-file', 'blob', f'{commit}:{path}']) if entry else None
 
 
 with zipfile.ZipFile(args.zip, 'w', compression=zipfile.ZIP_DEFLATED) as package:

@@ -1,6 +1,7 @@
 """Check the Academy theme against Moodle's native Windows pages."""
 import json
 import os
+import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
@@ -37,15 +38,15 @@ with sync_playwright() as test:
     ]:
         response = admin.goto(base + route)
         assert response.status == 200, (route, response.status)
-        expect(admin.locator('body')).to_have_class(__import__('re').compile(r'\bsa-native\b'))
+        expect(admin.locator('body')).to_have_class(re.compile(r'\bsa-native\b'))
         expect(admin.locator(selector).first).to_be_visible()
         expect(admin.locator('.sa-rail')).to_be_visible()
     admin.goto(base + '/user/editadvanced.php?id=-1')
     admin.screenshot(path='seavan-user-form.png')
     admin.locator('[data-sa-theme-toggle]').click()
-    expect(admin.locator('body')).to_have_class(__import__('re').compile(r'\bsa-dark\b'))
+    expect(admin.locator('body')).to_have_class(re.compile(r'\bsa-dark\b'))
     admin.goto(base + '/user/profile.php')
-    expect(admin.locator('body')).to_have_class(__import__('re').compile(r'\bsa-dark\b'))
+    expect(admin.locator('body')).to_have_class(re.compile(r'\bsa-dark\b'))
     expect(admin.get_by_role('navigation', name='عملیات حساب کاربری')).to_be_visible()
 
     admin.set_viewport_size({'width': 390, 'height': 844})
