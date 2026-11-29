@@ -194,11 +194,10 @@ function Find-OwnedDatabase {
     if (Get-OwnedProcess 'db') { return }
     $executable = [IO.Path]::GetFullPath((Get-Executable 'mariadb'))
     if (!(Test-Path -LiteralPath $executable -PathType Leaf)) { return }
-    $config = Join-Path $State 'my.ini'
-    $arguments = @($config, $config.Replace('\', '/')) | ForEach-Object {
-        [regex]::Escape("--defaults-file=$_")
-    }
-    $configArgument = '(?:^|\s)(?:"(?:' + ($arguments -join '|') + ')"|(?:' + ($arguments -join '|') + '))(?=\s|$)'
+    $config = "$State/my.ini"
+    $arguments = @(($config -split '[\\/]') | ForEach-Object { [regex]::Escape($_) })
+    $assignment = '--defaults-file=' + ($arguments -join '[\\/]')
+    $configArgument = '(?:^|\s)(?:"' + $assignment + '"|' + $assignment + ')(?=\s|$)'
     foreach ($candidate in @(Get-CimInstance -ClassName Win32_Process -Filter "Name='mariadbd.exe'" -ErrorAction SilentlyContinue)) {
         if ($candidate.ExecutablePath -ne $executable -or $candidate.CommandLine -notmatch $configArgument) { continue }
         $process = Get-Process -Id $candidate.ProcessId -ErrorAction SilentlyContinue
