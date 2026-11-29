@@ -4,7 +4,6 @@
 namespace theme_seavan\output;
 
 use context_system;
-use html_writer;
 use moodle_url;
 
 defined('MOODLE_INTERNAL') || die();
@@ -16,6 +15,14 @@ class core_renderer extends \theme_boost\output\core_renderer {
         $form = clone $form;
         $form->togglepassword = false;
         return parent::render_login($form);
+    }
+
+    /** Decorate Boost drawer layouts without changing page state after output starts. */
+    public function body_attributes($additionalclasses = []) {
+        if (is_array($additionalclasses) && in_array('uses-drawers', $additionalclasses, true)) {
+            $additionalclasses[] = 'sa-native';
+        }
+        return parent::body_attributes($additionalclasses);
     }
 
     /** Export the links visible to the current user. The endpoints enforce their own capabilities. */
@@ -88,6 +95,23 @@ class core_renderer extends \theme_boost\output\core_renderer {
             'groups' => $groups,
             'signedin' => $signedin,
         ];
+    }
+
+    /** Give native account screens a task title while retaining Moodle's profile header. */
+    public function context_header($headerinfo = null, $headinglevel = 1): string {
+        if ($headerinfo === null) {
+            $heading = match ($this->seavan_path()) {
+                '/admin/user.php' => 'مدیریت کاربران',
+                '/user/editadvanced.php' => (int)$this->page->url->get_param('id') === -1 ? 'ساخت حساب همکار' : 'ویرایش حساب کاربری',
+                '/user/edit.php' => 'ویرایش پروفایل',
+                '/user/preferences.php' => 'تنظیمات حساب',
+                default => null,
+            };
+            if ($heading !== null) {
+                $headerinfo = ['heading' => $heading];
+            }
+        }
+        return parent::context_header($headerinfo, $headinglevel);
     }
 
     /** Keep the native header and insert relevant profile and account shortcuts before the form or table. */

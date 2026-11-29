@@ -174,8 +174,11 @@ if ($view === 'manage') {
                 ['user' => $USER->id, 'component' => 'local_seavanmedia', 'event' => 'courserequest']);
         }
         echo html_writer::start_div('sa-metrics');
+        $metricicons = ['دوره‌های فعال' => 'i/course', 'حساب‌های فعال' => 'i/users', 'درخواست‌های خوانده‌نشده' => 'i/notifications'];
         foreach ($metrics as $label => $value) {
-            echo html_writer::div(html_writer::tag('strong', $digits($value)) . html_writer::tag('span', s($label)), 'sa-metric');
+            $symbol = html_writer::span($OUTPUT->pix_icon($metricicons[$label], ''), 'sa-metric-icon', ['aria-hidden' => 'true']);
+            $details = html_writer::div(html_writer::tag('strong', $digits($value)) . html_writer::tag('span', s($label)));
+            echo html_writer::div($symbol . $details, 'sa-metric');
         }
         echo html_writer::end_div();
     }

@@ -39,41 +39,35 @@ $THEME->scss = function($theme) {
 $THEME->layouts = [
     // Most backwards compatible layout without the blocks.
     'base' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array(),
     ),
     // Standard layout with blocks.
     'standard' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
     ),
     // Main course page.
     'course' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
         'options' => array('langmenu' => true),
     ),
     'coursecategory' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
     ),
     // Part of course, typical for modules - default page layout if $cm specified in require_login().
     'incourse' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
     ),
     // The site home page.
     'frontpage' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
@@ -81,7 +75,6 @@ $THEME->layouts = [
     ),
     // Server administration scripts.
     'admin' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
@@ -89,7 +82,6 @@ $THEME->layouts = [
     'seavanworkspace' => ['theme'=>'seavan','file'=>'workspace.php','regions'=>[],'options'=>['nonavbar'=>true]],
     // My courses page.
     'mycourses' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => ['side-pre'],
         'defaultregion' => 'side-pre',
@@ -97,7 +89,6 @@ $THEME->layouts = [
     ),
     // My dashboard page.
     'mydashboard' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
@@ -105,7 +96,6 @@ $THEME->layouts = [
     ),
     // My public page.
     'mypublic' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',
@@ -169,7 +159,6 @@ $THEME->layouts = [
     ),
     // The pagelayout used for reports.
     'report' => array(
-        'theme' => 'seavan',
         'file' => 'drawers.php',
         'regions' => array('side-pre'),
         'defaultregion' => 'side-pre',

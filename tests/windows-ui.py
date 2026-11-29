@@ -37,11 +37,12 @@ with sync_playwright() as test:
         (f'/grade/report/grader/index.php?id={course}', '#region-main'),
     ]:
         response = admin.goto(base + route)
-        assert response.status == 200, (route, response.status)
+        assert response.status == 200, (route, response.status, admin.locator("body").inner_text())
         expect(admin.locator('body')).to_have_class(re.compile(r'\bsa-native\b'))
         expect(admin.locator(selector).first).to_be_visible()
         expect(admin.locator('.sa-rail')).to_be_visible()
     admin.goto(base + '/user/editadvanced.php?id=-1')
+    expect(admin.get_by_role('heading', name='ساخت حساب همکار')).to_be_visible()
     admin.screenshot(path='seavan-user-form.png')
     admin.locator('[data-sa-theme-toggle]').click()
     expect(admin.locator('body')).to_have_class(re.compile(r'\bsa-dark\b'))

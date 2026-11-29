@@ -402,7 +402,21 @@ body.sa-dark {
     background: var(--sa-paper);
     border-radius: .95rem;
     color: var(--sa-ink);
+    display: flex;
+    align-items: center;
+    gap: .8rem;
 }
+.sa-workspace .sa-metric .sa-metric-icon {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    background: var(--sa-soft);
+    color: var(--sa-link);
+    border-radius: .72rem;
+    flex-shrink: 0;
+}
+.sa-metric-icon .icon { margin: 0; }
 .sa-workspace .sa-metric strong { color: var(--sa-link); }
 .sa-workspace .sa-metric span { color: var(--sa-muted); }
 .sa-workspace .sa-admin-panel.sa-hub-section {
