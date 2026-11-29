@@ -453,3 +453,17 @@ body.sa-dark {
     .sa-workspace #page-wrapper, .sa-native #page-wrapper { padding-inline-start: 0; }
     .sa-native #region-main { box-shadow: none; }
 }
+
+/* Contrast for Moodle's native account header and compact summary cards. */
+.sa-native #page-header .page-header-headings, .sa-native #page-header .page-header-headings :is(h1, h2, .h1, .h2) {
+    color: var(--sa-ink);
+}
+.sa-native.sa-dark #usernavigation :is(.icon, .fa),
+.sa-native.sa-dark #page-header :is(.header-button-group a, .page-context-header .btn-link) {
+    color: var(--sa-link);
+}
+.sa-workspace .sa-metric > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+    .sa-workspace .sa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-workspace .sa-metrics .sa-metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
