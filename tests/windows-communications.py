@@ -92,8 +92,16 @@ with sync_playwright() as test:
     expect(learner.locator(message).filter(has_text=group_message)).to_be_visible()
     learner.locator('[data-sa-theme-toggle]').click()
     expect(learner.locator('body.sa-dark.dir-rtl')).to_be_visible()
+    expect(learner.locator(inbox + ' .conversationcontainer')).to_be_hidden()
+    composer = learner.locator(inbox + ' [data-region="send-message-txt"]:visible')
+    expect(composer).to_be_visible()
+    assert composer.evaluate(
+        '(el) => getComputedStyle(el).backgroundColor !== "rgb(244, 246, 243)"'
+    )
     assert learner.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
     learner.screenshot(path='seavan-inbox-mobile.png')
+    learner.get_by_role('link', name='همهٔ گفت‌وگوها', exact=True).click()
+    expect(learner.locator(inbox + ' .conversationcontainer')).to_be_visible()
 
     manager.goto(communication)
     expect(manager.locator('[data-communication="manage-groups"]')).to_be_visible()
