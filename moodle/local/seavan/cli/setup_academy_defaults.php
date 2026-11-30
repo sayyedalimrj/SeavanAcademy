@@ -17,6 +17,10 @@ if ($previous === 'gregorian') {
     $transaction->allow_commit();
 }
 
+// Restore personal events that inherited the hidden category selector in the calendar form.
+$DB->set_field_select('event', 'categoryid', 0,
+    'eventtype = ? AND categoryid <> 0 AND courseid = 0 AND groupid = 0 AND userid > 0', ['user']);
+
 // Make staff discoverable outside a shared course while preserving explicitly configured policy.
 if (!empty($CFG->messaging) && !$DB->record_exists_select('config_log', 'name = ? AND userid > 0', ['messagingallusers'])) {
     set_config('messagingallusers', 1);

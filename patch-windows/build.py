@@ -22,7 +22,8 @@ BASES = {
 FOLDER = 'SeavanAcademy_Patch_1.7.5'
 FILES = tuple(subprocess.check_output([
     'git', 'diff', '--name-only', '--diff-filter=AM', BASES['1.2'], 'HEAD', '--',
-    'moodle/course/view.php', 'moodle/calendar/type/jalali/README.md', 'moodle/calendar/type/jalali/version.php',
+    'moodle/course/view.php', 'moodle/calendar/classes/local/event/mappers/create_update_form_mapper.php',
+    'moodle/calendar/type/jalali/README.md', 'moodle/calendar/type/jalali/version.php',
     'moodle/calendar/type/jalali/classes', 'moodle/calendar/type/jalali/lang', 'moodle/local/seavan', 'moodle/local/seavanmedia',
     'moodle/theme/seavan', 'windows-native/academy.ps1', 'windows-native/moodle-config.php', 'windows-native/database.php', 'windows-native/refresh-media-links.php',
 ], text=True).splitlines())

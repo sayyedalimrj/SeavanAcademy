@@ -90,7 +90,12 @@ class create_update_form_mapper implements create_update_form_mapper_interface {
     public function from_data_to_event_properties(\stdClass $data) {
         $properties = clone($data);
 
-        if ($data->eventtype == 'group') {
+        if ($data->eventtype === 'user') {
+            // Hidden selectors can retain a category, course or group after event type changes.
+            $properties->categoryid = 0;
+            $properties->courseid = 0;
+            $properties->groupid = 0;
+        } else if ($data->eventtype == 'group') {
             if (isset($data->groupcourseid)) {
                 $properties->courseid = $data->groupcourseid;
                 unset($properties->groupcourseid);

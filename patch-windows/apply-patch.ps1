@@ -39,7 +39,8 @@ if ($baseIndex -lt 0 -and $current -ne $manifest.release) {
 }
 $changed = @()
 foreach ($file in $manifest.files) {
-    if ($file.path -cnotmatch '^moodle/calendar/type/jalali/(?:README[.]md|version[.]php|(?:classes|lang)/[a-z0-9_/-]+[.]php)$' -and
+    if ($file.path -cne 'moodle/calendar/classes/local/event/mappers/create_update_form_mapper.php' -and
+            $file.path -cnotmatch '^moodle/calendar/type/jalali/(?:README[.]md|version[.]php|(?:classes|lang)/[a-z0-9_/-]+[.]php)$' -and
             $file.path -cnotmatch '^moodle/(?:course/view[.]php|(?:local/seavan(?:media)?/|theme/seavan/)[a-z0-9_/-]+[.](?:php|css|js|mustache))$' -and $file.path -cnotin @('windows-native/academy.ps1', 'windows-native/moodle-config.php', 'windows-native/database.php', 'windows-native/refresh-media-links.php')) {
         throw "Unexpected patch path: $($file.path)"
     }
