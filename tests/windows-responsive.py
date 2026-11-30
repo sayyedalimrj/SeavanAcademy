@@ -117,23 +117,24 @@ with sync_playwright() as runner:
 
     known_day = int(datetime(2024, 3, 20, 12, tzinfo=timezone.utc).timestamp())
     admin.goto(base + f'/calendar/view.php?view=month&time={known_day}')
-    month = admin.locator('.calendar-controls .current').first
+    calendar_page = admin.locator('#region-main')
+    month = calendar_page.locator('.calendar-controls .current').first
     expect(month).to_contain_text('فروردین')
     expect(month).to_contain_text(re.compile(r'1403|۱۴۰۳'))
-    calendar = admin.locator('.calendartable').first
-    expect(calendar.get_by_role('columnheader').first).to_have_accessible_name('شنبه')
-    admin.locator('.calendar-controls .next').first.click()
+    calendar = calendar_page.locator('table.calendarmonth')
+    expect(calendar.locator('thead th').first.locator('.sr-only')).to_have_text('شنبه')
+    calendar_page.locator('.calendar-controls .next').first.click()
     expect(month).to_contain_text('اردیبهشت')
     check_width(admin)
     admin.set_viewport_size({'width': 1040, 'height': 800})
-    admin.locator('[data-action="new-event-button"]').first.click()
+    calendar_page.locator('[data-action="new-event-button"]').first.click()
     dialog = admin.locator('[role="dialog"]:visible')
     title = 'رویداد آزمایشی شمسی ' + uuid4().hex[:8]
     dialog.locator('input[name="name"]').fill(title)
     for field, value in {'day': '3', 'month': '2', 'year': '1403'}.items():
         dialog.locator(f'[name="timestart[{field}]"]').select_option(value)
     dialog.locator('[data-action="save"]').click()
-    expect(admin.locator('td[data-day="3"]').get_by_text(title, exact=True).first).to_be_visible()
+    expect(calendar.locator('td[data-day="3"]').get_by_text(title, exact=True).first).to_be_visible()
     print('PASS: Saturday-first Persian month navigation and saving a real Moodle event.', flush=True)
 
     learner = browser.new_page(viewport={'width': 390, 'height': 620})
