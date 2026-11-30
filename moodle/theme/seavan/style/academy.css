@@ -610,30 +610,6 @@ body.sa-dark {
     color: var(--sa-ink);
     background-color: var(--sa-paper) !important;
 }
-@media (max-width: 767.98px) {
-    #page-message-index.sa-native #region-main .message-app.main {
-        height: calc(100dvh - 13rem);
-        min-height: 25rem;
-        max-height: 48rem;
-    }
-    #page-message-index.sa-native .message-app.main :is(.conversationcontainer, .col-8) {
-        flex: 0 0 100%;
-        max-width: 100%;
-    }
-    #page-message-index.sa-native .message-app.main .col-8 {
-        display: none !important;
-    }
-    #page-message-index.sa-native .message-app.main:has(.body-container > [data-region]:not(.hidden)) .col-8 {
-        display: flex !important;
-    }
-    #page-message-index.sa-native .message-app.main:has(.body-container > [data-region]:not(.hidden)) .conversationcontainer {
-        display: none !important;
-    }
-    .message-app .footer-container textarea {
-        font-size: 1rem;
-    }
-}
-
 /* Native Moodle settings, calendar and status surfaces keep the workspace palette. */
 .sa-native :is(.calendarwrapper, .calendar-controls, .path-admin .settingsform, .notificationpreference) {
     color: var(--sa-ink);

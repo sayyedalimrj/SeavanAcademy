@@ -332,12 +332,10 @@ if ($view === 'manage') {
         } else {
             if (!$mediaaccess) { echo html_writer::tag('span',isset($enrolled[$item->id])?'در دسترس':'اطلاعات و عضویت',['class'=>'seavan-course-label']); }
         }
-        $label = $progress !== null && $progress >= 100 ? 'مرور آموزش' : ($mediaaccess && !empty($mediahistory) ? 'ادامه یادگیری' : ($mediaaccess || isset($enrolled[$item->id])?'ورود به آموزش':'اطلاعات و عضویت'));
-        $openurl = $mediaaccess ? new moodle_url('/local/seavanmedia/view.php', ['id' => $item->id]) : $courseurl;
-        echo html_writer::link($openurl, $label, ['class'=>'btn btn-primary sa-course-open']);
-        if ($mediaaccess) {
-            echo html_writer::link($courseurl, 'صفحه دوره در مودل', ['class' => 'btn btn-link']);
-        } else if (!$progress && !isset($enrolled[$item->id]) && $item->visible) {
+        $canenter = $mediaaccess || isset($enrolled[$item->id]) || has_capability('moodle/course:view', $ctx);
+        echo html_writer::link($courseurl, $canenter ? 'ورود به دوره' : 'اطلاعات و عضویت',
+            ['class' => 'btn btn-primary sa-course-open']);
+        if (!$canenter && $item->visible) {
             $apply = new moodle_url('/local/seavanmedia/enrolrequests.php', ['id' => $item->id]);
             echo html_writer::link($apply, 'درخواست عضویت', ['class' => 'btn btn-outline-primary mt-2']);
         }

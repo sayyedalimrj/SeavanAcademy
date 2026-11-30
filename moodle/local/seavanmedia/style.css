@@ -94,4 +94,24 @@
 @media(max-width:540px){.sam-filetools .btn{flex:1 1 auto}.sam-title{line-height:1.7}.sam-side .sam-lesson{font-size:.86rem}}
 
 .sam-player-wrap{position:relative}.sam-watermark{position:absolute;inset-block-start:.7rem;inset-inline-end:.8rem;z-index:2;color:#fff;background:rgba(0,0,0,.52);border-radius:.3rem;padding:.2rem .45rem;font-size:.72rem;pointer-events:none;user-select:none}
-.sam-coursehead .btn{margin:.25rem 0 .65rem}
+/* The title, controls and media occupy their own space at every width. */
+.sam-course-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-block-start:.65rem}
+.sam-course-actions .btn{max-width:100%;white-space:normal}
+.sam-lesson-heading{margin-block-end:.65rem}
+.sam-lesson-heading .sam-group{margin:.15rem 0 0}
+.sam-player-wrap .video-js.vjs-big-play-centered .vjs-big-play-button{
+    top:50%;left:50%;right:auto;margin:0;transform:translate(-50%,-50%);
+    display:grid;place-items:center;color:#fff
+}
+.sam-player-wrap .video-js.vjs-has-started .vjs-big-play-button{display:none}
+.sam-player-wrap .video-js :is(.vjs-control-bar,.vjs-control,.vjs-time-control,.vjs-menu-content){
+    color:#fff!important
+}
+.sam-player-wrap .vjs-big-play-button .vjs-icon-placeholder:before{display:grid;place-items:center}
+@media(max-width:560px){
+    .sam-course-actions .btn{min-height:40px;display:inline-grid;place-items:center}
+    .sam-player-wrap .video-js.vjs-big-play-centered .vjs-big-play-button{
+        width:2.1em;height:2.1em;line-height:2.1em
+    }
+    .sam-watermark{max-width:calc(100% - 1.2rem);overflow-wrap:anywhere;font-size:.65rem}
+}

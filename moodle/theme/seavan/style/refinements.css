@@ -229,3 +229,209 @@
         margin-top: .48rem;
     }
 }
+
+/* Keep Moodle's course index in the content area beside the fixed Academy navigation. */
+@media (min-width: 1090px) {
+    .sa-native {
+        --sa-course-index-width: clamp(13rem, 22vw, 17.8125rem);
+    }
+    .sa-native #theme_boost-drawers-courseindex.drawer-left {
+        width: var(--sa-course-index-width);
+        max-width: var(--sa-course-index-width);
+        top: var(--sa-topbar-height);
+    }
+    .sa-native #theme_boost-drawers-courseindex.drawer-left.show {
+        inset-inline-start: var(--sa-rail-width);
+    }
+    .sa-native #page.drawers.show-drawer-left {
+        margin-inline-start: var(--sa-course-index-width);
+    }
+    .sa-native #page.drawers .drawer-left-toggle {
+        inset-inline-start: var(--sa-rail-width);
+    }
+}
+.sa-native #theme_boost-drawers-courseindex .drawercontent {
+    overflow-wrap: anywhere;
+}
+.sa-native #page.drawers :is(.course-content, #region-main-box, .activity-item) {
+    min-width: 0;
+}
+.sa-native .course-content :is(.sectionname, .instancename) {
+    overflow-wrap: anywhere;
+}
+
+/* Preserve the full width of the account workspace and wrap long profile values. */
+#page-user-profile.sa-native #page.drawers .main-inner {
+    width: 100%;
+    max-width: none;
+}
+#page-user-profile.sa-native .profile_tree {
+    width: 100%;
+    column-count: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.25rem), 1fr));
+    align-items: start;
+}
+#page-user-profile.sa-native .profile_tree :is(.node_category, .card-body, dd) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#page-user-profile.sa-native #page-header .userinitials {
+    border: 2px solid var(--sa-accent);
+    border-radius: 1.05rem;
+}
+#page-user-profile.sa-native .page-context-header .page-header-headings {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Reserve room for the play icon and keep text readable on the dark covers. */
+.sa-workspace .sa-cover-fallback {
+    padding-inline-end: 4.7rem;
+}
+.sa-workspace .sa-cover-fallback .sa-cover-category {
+    max-width: 100%;
+    color: #fff;
+}
+.sa-workspace .sa-cover-fallback .seavan-course-symbol {
+    left: auto;
+    right: auto;
+    inset-inline-end: .9rem;
+}
+.sa-dark :is(.seavan-course, .seavan-resume, .dashboard-card, .course-info-container) {
+    color: #f5f8ff;
+}
+.sa-dark :is(.seavan-course, .seavan-resume, .dashboard-card, .course-info-container)
+    :is(h2, h3, h3 a, .coursename, .coursename a, .multiline, .course-title, .text-dark, .text-body) {
+    color: #f5f8ff !important;
+}
+.sa-dark .sam-lesson[data-state="done"] small {
+    color: #a6e4bc;
+}
+.sa-dark .sam-lesson[data-state="started"] small {
+    color: #ffda89;
+}
+
+/* The full-page inbox uses the width available beside the rail, including on tablets. */
+#page-message-index.sa-native .message-app.main {
+    container-name: seavan-inbox;
+    container-type: inline-size;
+}
+#page-message-index.sa-native .sa-inbox-columns > * {
+    min-width: 0;
+}
+#page-message-index.sa-native .sa-inbox-list-inner {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+#page-message-index.sa-native .sa-inbox-chat .body-container {
+    min-height: 0;
+}
+#page-message-index.sa-native .sa-inbox-start {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: .9rem;
+    padding: 1rem;
+    background: radial-gradient(ellipse at 50% 45%, var(--sa-soft), var(--sa-paper) 70%);
+}
+#page-message-index.sa-native .sa-inbox-start-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--sa-border);
+    border-radius: .9rem;
+    background: var(--sa-paper);
+    color: var(--sa-link);
+}
+#page-message-index.sa-native .sa-inbox-start-icon .icon {
+    margin: 0;
+}
+#page-message-index.sa-native .body-container:has(> [data-region]:not(.hidden)) > .sa-inbox-start {
+    display: none;
+}
+#page-message-index.sa-native .message-app .footer-container textarea {
+    min-width: 0;
+    font-size: 1rem;
+}
+@container seavan-inbox (max-width: 700px) {
+    #page-message-index.sa-native .sa-inbox-columns > * {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    #page-message-index.sa-native .sa-inbox-columns .sa-inbox-chat {
+        display: none !important;
+    }
+    #page-message-index.sa-native .sa-inbox-columns:has(.body-container > [data-region]:not(.hidden)) .sa-inbox-chat {
+        display: flex !important;
+    }
+    #page-message-index.sa-native .sa-inbox-columns:has(.body-container > [data-region]:not(.hidden)) .sa-inbox-list {
+        display: none !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .sa-native #page.drawers .main-inner {
+        padding-inline: .6rem;
+    }
+    .sa-native #region-main {
+        padding-inline: clamp(.6rem, 2vw, 1rem);
+    }
+    .sa-native .course-content .section-item {
+        padding-inline: .65rem;
+    }
+    #page-user-profile.sa-native .profile_tree {
+        gap: .65rem;
+    }
+    #page-user-profile.sa-native #page-header .page-header-image :is(.userpicture, .userinitials) {
+        width: 3.5rem;
+        height: 3.5rem;
+    }
+    #page-user-profile.sa-native .sa-account-actions a {
+        flex: 1 1 8rem;
+    }
+    .sa-native .calendarwrapper .calendartable :is(th, td) {
+        padding: .25rem .12rem;
+        font-size: .75rem;
+    }
+    .sa-native .calendarwrapper .calendar-controls :is(.previous, .next) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 375px) {
+    :is(.sa-topbar, .sa-boost-topbar) .sa-topbar-home img {
+        display: block;
+        flex: none;
+    }
+    :is(.sa-topbar, .sa-boost-topbar) .sa-topbar-word {
+        display: none;
+    }
+    :is(.sa-topbar, .sa-boost-topbar) .popover-region-container {
+        position: fixed;
+        top: var(--sa-topbar-height);
+        inset-inline: .5rem;
+        width: auto;
+        max-width: none;
+    }
+    .sa-topbar {
+        padding-inline: .45rem;
+        gap: .3rem;
+    }
+    :is(.sa-topbar, .sa-boost-topbar) :is(.sa-topbar-context, .sa-topbar-tools) {
+        gap: .25rem;
+    }
+    :is(.sa-topbar, .sa-boost-topbar) .sa-topbar-tools .usermenu .dropdown-toggle {
+        padding-inline: .2rem;
+    }
+    .sa-boost-topbar .editmode-switch-form label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}

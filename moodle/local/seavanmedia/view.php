@@ -61,11 +61,12 @@ echo html_writer::start_div('sam');
 echo html_writer::start_div('sam-coursehead');
 echo html_writer::div(html_writer::link(new moodle_url('/course/index.php'),'بازگشت به کتابخانه'),'sam-crumb');
 echo html_writer::tag('h1',format_string($course->fullname),['class'=>'sam-course-title']);
-echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' => $id]), 'آزمون‌های دوره', ['class' => 'btn btn-outline-primary mr-2']);
+echo html_writer::start_div('sam-course-actions');
+echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' => $id]), 'آزمون‌های دوره', ['class' => 'btn btn-outline-primary']);
 echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' => $id, 'evaluation' => 1]),
     'ارزیابی استاد', ['class' => 'btn btn-outline-primary']);
 
-echo html_writer::link(new moodle_url('/course/view.php', ['id' => $id]), 'صفحه دوره در مودل', ['class' => 'btn btn-outline-primary']);
+echo html_writer::link(new moodle_url('/course/view.php', ['id' => $id]), 'بازگشت به دوره', ['class' => 'btn btn-outline-primary']);
 echo html_writer::link(new moodle_url('/local/seavanmedia/communication.php', ['id' => $id]),
     'ارتباطات دوره', ['class' => 'btn btn-outline-primary']);
 if ($downloadallowed || ($protected && sam_download_enrolled($id, (int)$USER->id))) {
@@ -80,6 +81,7 @@ if (has_capability('moodle/course:manageactivities', $ctx)) {
         echo html_writer::link($pollurl, 'نظرسنجی این جلسه', ['class' => 'btn btn-outline-primary']);
     }
 }
+echo html_writer::end_div();
 echo html_writer::end_div();
 if(!$files){echo html_writer::div('فایل‌های این دوره هنوز در مسیر سرور در دسترس نیستند.','alert alert-info');echo html_writer::end_div();echo $OUTPUT->footer();exit;}
 $f=$files[$key];$p=$history[$key]??null;$meta=sam_metadata($id,$key);
@@ -112,6 +114,10 @@ $useLow=$low&&$quality==='low';
 \local_seavanmedia\event\media_accessed::create(['context'=>$ctx,'other'=>['filekey'=>$key,'action'=>'open']])->trigger();
 echo html_writer::start_div('sam-layout');
 echo html_writer::start_div('sam-main');
+echo html_writer::start_div('sam-lesson-heading');
+echo html_writer::tag('h2', s($f['title']), ['class' => 'sam-title', 'dir' => 'auto']);
+echo html_writer::tag('p', s($f['group']), ['class' => 'sam-muted sam-group']);
+echo html_writer::end_div();
 
 if(in_array($f['kind'],['video','audio'],true)){
     $attrs=['id'=>'sam-player','src'=>local_seavanmedia_url($id,$key)->out(false),'controls'=>true,'preload'=>'metadata',
@@ -175,8 +181,6 @@ if(in_array($f['kind'],['video','audio'],true)){
 }elseif($f['kind']==='pdf'){
     echo html_writer::tag('iframe','',['src'=>local_seavanmedia_url($id,$key)->out(false),'class'=>'sam-pdf','title'=>s($f['title']),'loading'=>'lazy']);
 }else{echo html_writer::div($downloadallowed ? 'این فایل برای دانلود آماده است.' : 'دریافت این پیوست در این دوره غیرفعال است.', 'sam-muted');}
-echo html_writer::tag('h2',s($f['title']),['class'=>'sam-title sam-after-player','dir'=>'auto']);
-echo html_writer::tag('p',s($f['group']),['class'=>'sam-muted sam-group']);
 echo html_writer::start_div('sam-tools sam-filetools');
 if ($downloadallowed) {
     echo html_writer::link(local_seavanmedia_url($id, $key, true), 'دانلود این فایل', ['class' => 'btn btn-outline-primary']);
@@ -187,7 +191,6 @@ if($idx<count($keys)-1){echo html_writer::link($goto($keys[$idx+1]),'جلسه ب
 echo html_writer::end_div();
 echo html_writer::start_tag('details',['class'=>'sa-advanced sam-extras']);
 echo html_writer::tag('summary','امکانات جلسه');
-echo html_writer::link(new moodle_url('/course/view.php',['id'=>$id,'classic'=>1]),'صفحه کامل دوره',['class'=>'sam-extra']);
 if(in_array($f['kind'],['video','audio'],true)){
     echo html_writer::tag('label',html_writer::empty_tag('input',['type'=>'checkbox','id'=>'sam-autonext']).' رفتن خودکار به جلسه بعدی',['class'=>'sam-muted sam-autonext']);
     echo html_writer::link(new moodle_url('/local/seavanmedia/view.php',['id'=>$id,'file'=>$key,'native'=>$native?0:1]),$native?'پلیر حرفه‌ای':'در صورت مشکل: پلیر ساده',['class'=>'sam-muted']);

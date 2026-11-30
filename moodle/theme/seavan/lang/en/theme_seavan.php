@@ -17,3 +17,4 @@ $string['palettecustom'] = 'Custom';
 $string['brandprimary'] = 'Primary colour';
 $string['brandaccent'] = 'Accent colour';
 $string['customcolordesc'] = 'Enter a hexadecimal colour such as #173559 for the custom palette.';
+$string['inboxsearch'] = 'Find a colleague and start a conversation';
