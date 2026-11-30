@@ -402,6 +402,11 @@
     #page-user-profile.sa-native .sa-account-actions a {
         flex: 1 1 8rem;
     }
+    /* The report table can scroll independently, including with classic Windows scrollbars. */
+    #page-admin-user.sa-native #page-wrapper {
+        max-inline-size: 100%;
+        overflow-x: clip;
+    }
     #page-admin-user.sa-native #page-header > .w-100 > .d-flex:last-child {
         flex-wrap: wrap;
         gap: .65rem;

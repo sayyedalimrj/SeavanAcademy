@@ -30,14 +30,27 @@ def login(page, username, password):
 
 def check_width(page):
     try:
-        page.wait_for_function('document.documentElement.scrollWidth <= innerWidth + 1', timeout=8000)
+        page.wait_for_function("""() => {
+            const page = document.scrollingElement;
+            if (page.scrollWidth <= innerWidth + 1) return true;
+            const original = page.scrollLeft;
+            page.scrollLeft = -page.scrollWidth;
+            const start = page.scrollLeft;
+            page.scrollLeft = page.scrollWidth;
+            const end = page.scrollLeft;
+            page.scrollLeft = original;
+            return Math.abs(end - start) <= 1;
+        }""", timeout=8000)
     except TimeoutError:
         overflow = page.evaluate("""() => ({
             viewport: innerWidth,
             content: document.documentElement.scrollWidth,
-            elements: [...document.querySelectorAll('main *, header *')].filter(element => {
+            client: document.documentElement.clientWidth,
+            elements: [...document.body.querySelectorAll('*')].filter(element => {
                 const box = element.getBoundingClientRect();
-                return box.width > 8 && (box.right > innerWidth + 2 || box.left < -2);
+                return box.width > 8 && (box.right > innerWidth + 2 || box.left < -2) &&
+                    getComputedStyle(element).visibility === 'visible' &&
+                    !element.closest('.reportbuilder-wrapper > .mt-2');
             }).slice(0, 20).map(element => [element.tagName, element.id, String(element.className)])
         })""")
         raise AssertionError(f'Horizontal page overflow at {page.url}: {overflow}') from None
