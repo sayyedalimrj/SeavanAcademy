@@ -402,10 +402,33 @@
     #page-user-profile.sa-native .sa-account-actions a {
         flex: 1 1 8rem;
     }
+    #page-admin-user.sa-native #page-header > .w-100 > .d-flex:last-child {
+        flex-wrap: wrap;
+        gap: .65rem;
+    }
+    #page-admin-user.sa-native #page-header .header-actions-container {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+    #page-admin-user.sa-native #page-header .header-action {
+        margin-inline-start: 0 !important;
+    }
+    #page-admin-user.sa-native #page-header .form-control {
+        min-width: 0;
+    }
+    #page-admin-user.sa-native .reportbuilder-wrapper,
     #page-admin-user.sa-native .reportbuilder-wrapper > .mt-2 {
+        min-width: 0;
+        width: 100%;
         max-width: 100%;
+    }
+    #page-admin-user.sa-native .reportbuilder-wrapper > .mt-2 {
         overflow: auto;
         overscroll-behavior-inline: contain;
+    }
+    #page-admin-user.sa-native #user-bulk-action-form :is(.form-select, .custom-select) {
+        max-width: 100%;
+        white-space: normal;
     }
     .sa-native .calendarwrapper .calendartable :is(th, td) {
         padding: .25rem .12rem;
