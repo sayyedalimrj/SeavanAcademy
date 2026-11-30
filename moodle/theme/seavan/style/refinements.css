@@ -329,6 +329,9 @@
 #page-message-index.sa-native .sa-inbox-chat .body-container {
     min-height: 0;
 }
+#page-message-index.sa-native .sa-inbox-back {
+    display: none;
+}
 #page-message-index.sa-native .sa-inbox-start {
     display: grid;
     place-content: center;
@@ -365,6 +368,12 @@
     #page-message-index.sa-native .sa-inbox-columns .sa-inbox-chat {
         display: none !important;
     }
+    #page-message-index.sa-native .sa-inbox-back {
+        display: block;
+        align-self: start;
+        margin: .45rem .55rem;
+        font-size: .83rem;
+    }
     #page-message-index.sa-native .sa-inbox-columns:has(.body-container > [data-region]:not(.hidden)) .sa-inbox-chat {
         display: flex !important;
     }
@@ -392,6 +401,11 @@
     }
     #page-user-profile.sa-native .sa-account-actions a {
         flex: 1 1 8rem;
+    }
+    #page-admin-user.sa-native .reportbuilder-wrapper > .mt-2 {
+        max-width: 100%;
+        overflow: auto;
+        overscroll-behavior-inline: contain;
     }
     .sa-native .calendarwrapper .calendartable :is(th, td) {
         padding: .25rem .12rem;

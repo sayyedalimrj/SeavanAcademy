@@ -83,7 +83,13 @@ with sync_playwright() as runner:
     play.click()
     expect(player.locator('video')).to_have_js_property('paused', False)
     check_width(admin)
-    print('PASS: full-width profile adapts from phone to desktop and the mobile play button works.', flush=True)
+    admin.goto(base + '/admin/user.php')
+    expect(admin.get_by_role('row').filter(has_text='CI Learner')).to_be_visible()
+    check_width(admin)
+    assert admin.locator('.reportbuilder-wrapper > .mt-2').evaluate(
+        '(el) => el.scrollWidth > el.clientWidth'
+    )
+    print('PASS: profile, video playback and the user-management table adapt to phone and desktop.', flush=True)
 
     known_day = int(datetime(2024, 3, 20, 12, tzinfo=timezone.utc).timestamp())
     admin.goto(base + f'/calendar/view.php?view=month&time={known_day}')
@@ -95,7 +101,16 @@ with sync_playwright() as runner:
     admin.locator('.calendar-controls .next').first.click()
     expect(month).to_contain_text('اردیبهشت')
     check_width(admin)
-    print('PASS: Moodle shows Nowruz in 1403 Farvardin, starts on Saturday, and moves to Ordibehesht.', flush=True)
+    admin.set_viewport_size({'width': 1040, 'height': 800})
+    admin.locator('[data-action="new-event-button"]').first.click()
+    dialog = admin.locator('[role="dialog"]:visible')
+    title = 'رویداد آزمایشی شمسی ' + uuid4().hex[:8]
+    dialog.locator('input[name="name"]').fill(title)
+    for field, value in {'day': '3', 'month': '2', 'year': '1403'}.items():
+        dialog.locator(f'[name="timestart[{field}]"]').select_option(value)
+    dialog.locator('[data-action="save"]').click()
+    expect(admin.locator('td[data-day="3"]').get_by_text(title, exact=True).first).to_be_visible()
+    print('PASS: Saturday-first Persian month navigation and saving a real Moodle event.', flush=True)
 
     learner = browser.new_page(viewport={'width': 390, 'height': 620})
     login(learner, 'ci-learner', 'Ci-Test-Only!2026')
@@ -116,11 +131,13 @@ with sync_playwright() as runner:
     app.locator('[data-action="send-message"]:visible').click()
     expect(app.locator('[data-region="message"]').filter(has_text=received)).to_be_visible()
     expect(app.locator('.conversationcontainer')).to_be_hidden()
-    app.locator('[data-region="header-container"] [data-route-back]:visible').first.click()
+    app.get_by_role('button', name='بازگشت به گفت‌وگوها').click()
     expect(app.locator('.conversationcontainer')).to_be_visible()
     check_width(learner)
-    recipient = browser.new_page()
+    recipient = browser.new_page(viewport={'width': 390, 'height': 620})
     login(recipient, 'ci-unstarted', 'Ci-Test-Only!2026')
     recipient.goto(base + f'/message/index.php?id={people["learner"]}')
     expect(recipient.locator(inbox + ' [data-region="message"]').filter(has_text=received)).to_be_visible()
+    recipient.locator(inbox).get_by_role('button', name='بازگشت به گفت‌وگوها').click()
+    expect(recipient.locator(inbox + ' .conversationcontainer')).to_be_visible()
     print('PASS: mobile contact search, real sending and recipient history, and return to the list.', flush=True)
