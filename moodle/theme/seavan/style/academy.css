@@ -438,7 +438,7 @@ body.sa-dark {
 .sa-workspace .sam .sam-lesson.active { background: var(--sa-soft); border-color: var(--sa-link); }
 
 .pagelayout-login .seavan-login-wrapper { box-shadow: 0 20px 70px rgba(21, 59, 48, .14); border-radius: 1.3rem; }
-.pagelayout-login .seavan-login-story { background: #143c30; color: #f0faf4; }
+.pagelayout-login .seavan-login-story { background: var(--sa-brand); color: #fff; border-color: var(--sa-accent); }
 .pagelayout-login .seavan-login-container, .pagelayout-login .login-container { color: var(--sa-ink); }
 
 @media (max-width: 600px) {

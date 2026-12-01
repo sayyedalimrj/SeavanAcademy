@@ -14,7 +14,10 @@ $context = context_system::instance();
 $view = $seavanroute ?? optional_param('view', 'home', PARAM_ALPHA);
 if (!in_array($view, ['home','mine','catalog','manage'], true)) { $view = 'home'; }
 // Home is an alias of the main library; there is no duplicate destination in the menu.
-if ($view === 'home') { $view = 'catalog'; }
+if ($view === 'home') {
+    // When Moodle opens its home dashboard, show site administrators their management workspace.
+    $view = isset($seavanroute) && has_capability('moodle/site:config', $context) ? 'manage' : 'catalog';
+}
 $query = trim(optional_param('q', '', PARAM_TEXT));
 $favonly=optional_param('favorites',0,PARAM_BOOL);
 $categoryid = optional_param('category', $seavancategory ?? 0, PARAM_INT);
@@ -189,13 +192,16 @@ if ($view === 'manage') {
     }
 
     $groups = [
+        'درخواست‌ها' => ['amber', [
+            'درخواست‌های عضویت'=>'i/checkedcircle', 'درخواست‌های دانلود'=>'t/download', 'درخواست‌های آموزش'=>'i/notifications',
+        ]],
         'دوره‌ها و محتوای آموزشی' => ['blue', [
             'دوره‌ها و ثبت‌نام مودل'=>'i/course', 'ورود خودکار دوره‌ها'=>'i/folder', 'دسته‌بندی دوره‌ها'=>'i/folder',
-            'افزودن دوره'=>'i/course', 'مدیریت آرشیو'=>'i/backup', 'درخواست‌های آموزش'=>'i/notifications',
+            'افزودن دوره'=>'i/course', 'مدیریت آرشیو'=>'i/backup',
         ]],
         'کارکنان و دسترسی' => ['green', [
             'کاربران'=>'i/users', 'افزودن همکار'=>'i/users', 'افزودن گروهی کاربران'=>'i/enrolusers',
-            'گروه‌های آموزشی'=>'i/users', 'درخواست‌های عضویت'=>'i/checkedcircle', 'درخواست‌های دانلود'=>'t/download',
+            'گروه‌های آموزشی'=>'i/users',
         ]],
         'سنجش و توسعهٔ کارکنان' => ['violet', [
             'مدیریت آزمون‌ها'=>'i/grades', 'ارزیابی استاد'=>'i/checked', 'چارچوب شایستگی‌ها'=>'i/competencies',

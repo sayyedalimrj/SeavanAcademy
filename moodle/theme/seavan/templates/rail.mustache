@@ -1,8 +1,8 @@
 {{! Seavan Academy theme, GPL v3 or later. }}
-<aside class="sa-rail d-print-none">
+<aside class="sa-rail d-print-none{{#canmanage}} sa-rail-management{{/canmanage}}">
     <a class="sa-rail-brand" href="{{home}}">
         <span class="sa-rail-mark"><img src="{{mark}}" alt="" width="27" height="27"></span>
         <span>آکادمی سیوان</span>
     </a>
-    <nav aria-label="منوی اصلی">{{> theme_seavan/navigation }}</nav>
+    <nav aria-label="{{navlabel}}">{{> theme_seavan/navigation }}</nav>
 </aside>

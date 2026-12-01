@@ -19,11 +19,12 @@ BASES = {
     '1.7.3': '7bb2e3276f3248813fc1fa8b33011bb316613e5b',
     '1.7.4': '29ee0582a0b421987720925b5857ba6af53d5180',
     '1.7.5': '9ef4bd64ffa2a95d33107db355899796fc210c20',
+    '1.7.6': '5ba33d6b8312d94765c573518010c4f95898f582',
 }
-FOLDER = 'SeavanAcademy_Patch_1.7.6'
+FOLDER = 'SeavanAcademy_Patch_1.7.7'
 FILES = tuple(subprocess.check_output([
     'git', 'diff', '--name-only', '--diff-filter=AM', BASES['1.2'], 'HEAD', '--',
-    'moodle/course/view.php', 'moodle/calendar/classes/local/event/mappers/create_update_form_mapper.php',
+    'moodle/course/view.php', 'moodle/user/editadvanced_form.php', 'moodle/calendar/classes/local/event/mappers/create_update_form_mapper.php',
     'moodle/calendar/type/jalali/README.md', 'moodle/calendar/type/jalali/version.php',
     'moodle/calendar/type/jalali/classes', 'moodle/calendar/type/jalali/lang', 'moodle/local/seavan', 'moodle/local/seavanmedia',
     'moodle/theme/seavan', 'windows-native/academy.ps1', 'windows-native/network-firewall.ps1', 'windows-native/moodle-config.php', 'windows-native/database.php', 'windows-native/refresh-media-links.php',

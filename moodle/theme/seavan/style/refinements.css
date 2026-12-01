@@ -9,6 +9,24 @@
 }
 .sa-boost-topbar.navbar.fixed-top, .sa-topbar {
     box-shadow: inset 0 3px 0 var(--sa-accent);
+    z-index: 1036;
+}
+.sa-rail.sa-rail-management,
+.sa-mobile-menu.sa-rail-management nav {
+    background: color-mix(in srgb, var(--sa-brand) 47%, #121b2b);
+}
+.sa-rail-management .sa-rail-label {
+    color: color-mix(in srgb, var(--sa-accent) 60%, white);
+}
+:is(.sa-topbar, .sa-boost-topbar) #nav-notification-popover-container .popover-region-container {
+    position: fixed;
+    inset-block: var(--sa-topbar-height) auto;
+    inset-inline: auto .5rem;
+    width: min(25rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - var(--sa-topbar-height) - .75rem);
+    z-index: 1051;
+    border-radius: .75rem;
+    box-shadow: var(--sa-shadow);
 }
 .sa-workspace .sa-dashboard-lead a {
     background: var(--sa-accent);

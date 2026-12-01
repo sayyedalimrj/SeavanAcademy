@@ -64,8 +64,18 @@ const on=(id,fn)=>{let el=document.getElementById(id);if(el)el.addEventListener(
 on('sam-back',()=>{v.currentTime=Math.max(0,v.currentTime-10);});
 on('sam-forward',()=>{v.currentTime=Math.min(v.duration||0,v.currentTime+10);});
 on('sam-restart',()=>{v.currentTime=0;});
-const playbackError=()=>{status.textContent='پخش این فایل ممکن نیست؛ پلیر ساده یا نسخه سازگار را امتحان کنید.';};
-v.addEventListener('error',playbackError);if(player)player.on('error',playbackError);
+const notice=document.querySelector('.sam-playback-error');
+const playbackError=()=>{
+ const description=v.error?.code===4
+  ? 'مرورگر این فرمت را پخش نمی‌کند. از مدیر نسخهٔ MP4 با کدک H.264 بخواهید.'
+  : 'ویدیو بارگیری نشد. اتصال به شبکهٔ آکادمی را بررسی کنید و دوباره بارگذاری کنید.';
+ if(notice){notice.querySelector('[data-sam-error-text]').textContent=description;notice.hidden=false;}
+ if(status)status.textContent='پخش ناموفق';
+};
+v.addEventListener('error',playbackError);
+v.addEventListener('loadedmetadata',()=>{if(notice)notice.hidden=true;});
+if(player)player.on('error',playbackError);
+if(v.error)playbackError();
 const speed=document.getElementById('sam-speed');if(speed){let r=store.get('seavan-media-speed');if(r&&[...speed.options].some(o=>o.value===r))speed.value=r;v.playbackRate=+speed.value;speed.addEventListener('change',()=>{v.playbackRate=+speed.value;});}
 v.addEventListener('ratechange',()=>{store.set('seavan-media-speed',String(v.playbackRate));if(speed&&[...speed.options].some(o=>o.value===String(v.playbackRate)))speed.value=String(v.playbackRate);});
 if(player){const controls=document.getElementById('sam-native-controls');if(controls){for(const el of controls.children){if(el.id!=='sam-restart')el.hidden=true;}if(!document.getElementById('sam-restart'))controls.hidden=true;}}

@@ -37,12 +37,21 @@ class core_renderer extends \theme_boost\output\core_renderer {
             'moodle/category:manage', 'moodle/cohort:manage', 'moodle/course:manageactivities', 'report/log:view',
         ], $system);
 
+        $canreview = $canmanage && has_capability('moodle/site:config', $system);
+        $canreadrequests = $canreview && (int)(get_admin()->id ?? 0) === (int)$USER->id;
+        $canmessage = $signedin && !empty($CFG->messaging) && has_capability('moodle/site:sendmessage', $system);
+
         $active = match (true) {
             $path === '/local/seavanmedia/quizzes.php' => !empty($params['manage']) ? 'manage' :
                 (!empty($params['evaluation']) ? 'evaluation' : 'quiz'),
             str_starts_with($path, '/mod/quiz/') => 'quiz',
             str_starts_with($path, '/mod/feedback/') => 'evaluation',
-            $path === '/local/seavanmedia/enrolrequests.php' => !empty($params['manage']) ? 'manage' : 'mine',
+            $path === '/local/seavanmedia/enrolrequests.php' => !empty($params['manage']) ? 'enrolrequests' : 'mine',
+            $path === '/local/seavanmedia/downloadrequests.php' => 'downloadrequests',
+            $path === '/local/seavanmedia/requests.php' => 'requests',
+            $path === '/local/seavanmedia/coursehub.php' || $path === '/course/management.php' => 'courses',
+            $path === '/local/seavanmedia/report.php' => 'watchreport',
+            $path === '/message/output/popup/notifications.php' => 'notifications',
             $path === '/local/seavanmedia/request.php' && empty($params['contact']) => 'library',
             $path === '/local/seavanmedia/request.php' && !empty($params['contact']) => 'messages',
             $path === '/local/seavanmedia/view.php' || $path === '/local/seavanmedia/downloads.php' ||
@@ -65,34 +74,58 @@ class core_renderer extends \theme_boost\output\core_renderer {
         $append = function(string $key, string $text, string $icon, string $route, array $args = []) use (&$links, $active) {
             $links[] = $this->seavan_link($text, $icon, $route, $args) + ['active' => $key === $active];
         };
-        $append('library', 'آموزش‌ها', 'i/course', '/course/index.php');
-        if ($signedin) {
-            $append('mine', 'یادگیری من', 'i/folder', '/my/courses.php');
-            $append('quiz', 'آزمون‌ها', 'i/grades', '/local/seavanmedia/quizzes.php');
-            $append('evaluation', 'ارزیابی استاد', 'i/checkedcircle', '/local/seavanmedia/quizzes.php', ['evaluation' => 1]);
-        }
-        $groups[] = ['label' => 'یادگیری', 'links' => $links];
-        if ($signedin) {
-            $links = [];
-            $append('grades', 'کارنامهٔ من', 'i/report', '/grade/report/overview/index.php');
-            $append('calendar', 'تقویم', 'i/calendar', '/calendar/view.php');
-            if (!empty($CFG->messaging) && has_capability('moodle/site:sendmessage', $system)) {
-                $append('messages', 'پیام‌رسان', 'i/sendmessage', '/message/index.php');
-            }
-            $append('account', 'پروفایل من', 'i/user', '/user/profile.php');
-            $groups[] = ['label' => 'فضای شخصی', 'links' => $links];
-        }
         if ($canmanage) {
-            $links = [];
             $append('manage', 'مرکز مدیریت', 'i/settings', '/local/seavan/index.php', ['view' => 'manage']);
             if (has_capability('moodle/user:update', $system)) {
                 $append('users', 'مدیریت کاربران', 'i/users', '/admin/user.php');
             }
-            $groups[] = ['label' => 'مدیریت', 'links' => $links];
+            if (has_capability('moodle/course:manageactivities', $system)) {
+                $append('courses', 'مدیریت دوره‌ها', 'i/course', '/local/seavanmedia/coursehub.php');
+            } else if (has_capability('moodle/category:manage', $system)) {
+                $append('courses', 'مدیریت دوره‌ها', 'i/course', '/course/management.php');
+            }
+            if (has_capability('report/log:view', $system)) {
+                $append('watchreport', 'گزارش تماشا', 'i/report', '/local/seavanmedia/report.php');
+            }
+            $groups[] = ['label' => 'مدیریت آکادمی', 'links' => $links];
+            if ($canreview) {
+                $links = [];
+                $append('enrolrequests', 'درخواست‌های عضویت', 'i/checkedcircle', '/local/seavanmedia/enrolrequests.php', ['manage' => 1]);
+                $append('downloadrequests', 'درخواست‌های دانلود', 't/download', '/local/seavanmedia/downloadrequests.php');
+                if ($canreadrequests) {
+                    $append('requests', 'درخواست‌های آموزش و پیام‌ها', 'i/email', '/local/seavanmedia/requests.php');
+                }
+                $groups[] = ['label' => 'درخواست‌ها', 'links' => $links];
+            }
+            $links = [];
+            $append('library', 'مشاهدهٔ کتابخانه', 'i/folder', '/course/index.php');
+        } else {
+            $append('library', 'آموزش‌ها', 'i/course', '/course/index.php');
+            if ($signedin) {
+                $append('mine', 'یادگیری من', 'i/folder', '/my/courses.php');
+                $append('quiz', 'آزمون‌ها', 'i/grades', '/local/seavanmedia/quizzes.php');
+                $append('evaluation', 'ارزیابی استاد', 'i/checkedcircle', '/local/seavanmedia/quizzes.php', ['evaluation' => 1]);
+            }
+            $groups[] = ['label' => 'یادگیری', 'links' => $links];
+            $links = [];
+            if ($signedin) {
+                $append('grades', 'کارنامهٔ من', 'i/report', '/grade/report/overview/index.php');
+                $append('calendar', 'تقویم', 'i/calendar', '/calendar/view.php');
+            }
         }
-
+        if ($signedin) {
+            $append('notifications', 'اعلان‌ها', 'i/notifications', '/message/output/popup/notifications.php');
+            if ($canmessage) {
+                $append('messages', 'پیام‌رسان', 'i/sendmessage', '/message/index.php');
+            }
+            $append('account', 'پروفایل من', 'i/user', '/user/profile.php');
+            $groups[] = ['label' => $canmanage ? 'دسترسی‌های سریع' : 'فضای شخصی', 'links' => $links];
+        }
+        $home = $canmanage ? new moodle_url('/local/seavan/index.php', ['view' => 'manage']) : new moodle_url('/course/index.php');
         return [
-            'home' => (new moodle_url('/course/index.php'))->out(false),
+            'home' => $home->out(false),
+            'navlabel' => $canmanage ? 'منوی مدیریت آکادمی' : 'منوی فراگیر',
+            'canmanage' => $canmanage,
             'mark' => (new moodle_url('/theme/seavan/pix/company-mark.svg'))->out(false),
             'groups' => $groups,
             'signedin' => $signedin,

@@ -328,18 +328,27 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
     $referrer = explode('?', $_SERVER['HTTP_REFERER'] ?? '', 2)[0];
     $fetchdestination = $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '';
     $fetchsite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
-    $playerrequest = $fetchdestination === $destination && $fetchsite === 'same-origin';
-    if (!$playerrequest && !empty($CFG->seavanlanhttp) && $fetchdestination === '' && $fetchsite === '' &&
-            empty($_SERVER['HTTP_SEC_FETCH_MODE']) && !empty($_SERVER['HTTP_RANGE'])) {
-        // Browsers omit Fetch Metadata on plain LAN HTTP. Recognize documented media request headers there.
+    $sameplayer = $referrer === $player;
+    $playerrequest = $sameplayer && $fetchdestination === $destination && $fetchsite === 'same-origin';
+    if (!$playerrequest && !empty($CFG->seavanlanhttp) && in_array($fetchdestination, ['', $destination], true) &&
+            in_array($fetchsite, ['', 'same-origin'], true) &&
+            in_array($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '', ['', 'no-cors', 'cors'], true) && !empty($_SERVER['HTTP_RANGE'])) {
+        // Plain LAN HTTP often has no Fetch Metadata. WebKit can also delegate playback to a native process.
         $encoding = preg_replace('/\s+/', '', strtolower($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''));
         $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
-        $playerrequest = $encoding === 'identity;q=1,*;q=0' ||
-            str_starts_with($accept, "$destination/") ||
-            ($encoding === 'identity' && str_starts_with($_SERVER['HTTP_USER_AGENT'] ?? '', 'AppleCoreMedia/'));
+        $agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+        $applemedia = str_starts_with($agent, 'AppleCoreMedia/');
+        $webkit = str_contains($agent, 'AppleWebKit/') &&
+            (preg_match('~\b(?:iPhone|iPad|iPod)\b~i', $agent) ||
+                (str_contains($agent, 'Version/') && str_contains($agent, 'Safari/')));
+        $uncompressed = $encoding === '' || $encoding === 'identity' || $encoding === 'identity;q=1,*;q=0';
+        $mediaaccept = $accept === '' || $accept === '*/*' || str_starts_with($accept, "$destination/");
+        $playerrequest = ($sameplayer && ($encoding === 'identity;q=1,*;q=0' || str_starts_with($accept, "$destination/") ||
+                ($webkit && $uncompressed && $mediaaccept))) ||
+            ($applemedia && $uncompressed && $mediaaccept && ($sameplayer || $referrer === ''));
     }
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' ||
-            !$playerrequest || $referrer !== $player ||
+            !$playerrequest ||
             empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
             !hash_equals(hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
         sam_reject_protected_media();

@@ -126,7 +126,8 @@ if(in_array($f['kind'],['video','audio'],true)){
     $attrs['class']='sam-native-media';
     $attrs['data-kind']=$f['kind'];
     $attrs['data-download-allowed'] = $downloadallowed ? '1' : '0';
-    $native=optional_param('native',0,PARAM_BOOL);
+    $mobile = in_array(core_useragent::get_device_type(), [core_useragent::DEVICETYPE_MOBILE, core_useragent::DEVICETYPE_TABLET], true);
+    $native = optional_param('native', (int)$mobile, PARAM_BOOL);
     $attrs['data-native']=$native?'1':'0';
     $attrs['data-mime']=$f['mime'];
     $attrs['data-language-url']=(new moodle_url('/media/player/videojs/videojs/lang/fa.json'))->out(false);
@@ -166,6 +167,10 @@ if(in_array($f['kind'],['video','audio'],true)){
         'پخش آموزشی · ' . s(fullname($USER)) . ' · ' . s(userdate(time(), '%Y/%m/%d')),
         'sam-watermark', ['aria-hidden' => 'true']) : '';
     echo html_writer::div(html_writer::tag($f['kind'], $sources . 'مرورگر شما از این نوع رسانه پشتیبانی نمی‌کند.', $attrs) . $watermark, 'sam-player-wrap');
+    $reload = new moodle_url($PAGE->url, ['native' => 1, 'quality' => $useLow ? 'low' : 'default']);
+    $help = html_writer::span('', '', ['data-sam-error-text' => '']) . ' ' .
+        html_writer::link($reload, 'بارگذاری دوباره', ['class' => 'btn btn-sm btn-outline-primary']);
+    echo html_writer::div($help, 'sam-playback-error mt-2', ['role' => 'status', 'hidden' => 'hidden']);
     if($low){echo html_writer::div(html_writer::tag('label','کیفیت '.html_writer::select(['default'=>'کیفیت اصلی / سازگار','low'=>'کم‌حجم (تا ۴۸۰p)'],'quality',$useLow?'low':'default',false,['id'=>'sam-quality','class'=>'custom-select']),[]),'sam-quality');}
     echo html_writer::start_div('sam-tools sam-playtools',['id'=>'sam-native-controls']);
     echo html_writer::tag('label','سرعت '.html_writer::select(['0.75'=>'۰٫۷۵','1'=>'۱×','1.25'=>'۱٫۲۵','1.5'=>'۱٫۵','1.75'=>'۱٫۷۵','2'=>'۲×'],'speed','1',false,['id'=>'sam-speed','class'=>'custom-select']),[]);

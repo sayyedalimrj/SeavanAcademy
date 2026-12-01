@@ -175,6 +175,10 @@ class user_editadvanced_form extends moodleform {
         $mform = $this->_form;
 
         // Trim required name fields.
+        if (!empty($CFG->seavannative)) {
+            $mform->applyFilter('username', 'trim');
+            $mform->applyFilter('username', [core_text::class, 'strtolower']);
+        }
         foreach (useredit_get_required_name_fields() as $field) {
             $mform->applyFilter($field, 'trim');
         }
