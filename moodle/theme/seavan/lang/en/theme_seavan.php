@@ -20,3 +20,5 @@ $string['customcolordesc'] = 'Enter a hexadecimal colour such as #173559 for the
 $string['inboxsearch'] = 'Find a colleague and start a conversation';
 $string['inboxback'] = 'Back to conversations';
 $string['cookieguide'] = 'Browser cookie help';
+$string['cookiesession'] = 'MoodleSession keeps you signed in while you use the Academy. Allow this cookie in your browser to sign in.';
+$string['cookierememberusername'] = 'If you choose to remember your username, MoodleID can fill it in next time. This cookie never stores your password.';

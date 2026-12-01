@@ -504,3 +504,9 @@
     overflow-wrap: anywhere;
     font-size: .82rem;
 }
+.sa-login-cookie-copy p {
+    margin: 0;
+}
+.sa-login-cookie-copy p + p {
+    margin-top: .55rem;
+}
