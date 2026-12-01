@@ -407,7 +407,7 @@ date.timezone=Asia/Tehran
     persist_config off
 }
 http://:$($Ports.web) {
-    bind 0.0.0.0
+    bind tcp4/0.0.0.0
     @offnetwork not remote_ip private_ranges 100.64.0.0/10 169.254.0.0/16
     respond @offnetwork 403
     @wronghost expression {http.request.hostport} != {http.request.local}
