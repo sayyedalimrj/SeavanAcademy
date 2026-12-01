@@ -18,9 +18,10 @@ with sync_playwright() as test:
     admin.locator('#loginbtn').click()
     admin.wait_for_url(lambda url: '/login/index.php' not in url)
     admin.goto(base + '/local/seavan/index.php?view=manage')
-    expect(admin.get_by_role('navigation', name='منوی اصلی')).to_be_visible()
-    expect(admin.locator('.sa-hub-section')).to_have_count(6)
-    first = admin.locator('.sa-hub-card').first
+    expect(admin.get_by_role('navigation', name='منوی مدیریت آکادمی')).to_be_visible()
+    expect(admin.locator('.sa-hub-section')).to_have_count(7)
+    expect(admin.locator('.sa-hub-requests .sa-hub-card')).to_have_count(3)
+    first = admin.locator('.sa-hub-section:not(.sa-hub-requests) .sa-hub-card').first
     expect(first).to_be_visible()
     box = first.bounding_box()
     assert abs(box['width'] - box['height']) < 2, box
@@ -59,7 +60,7 @@ with sync_playwright() as test:
     admin.goto(base + '/user/editadvanced.php?id=-1')
     expect(admin.locator('.sa-rail')).to_be_hidden()
     admin.locator('.sa-mobile-menu summary').click()
-    expect(admin.get_by_role('navigation', name='منوی اصلی').get_by_role('link', name='مرکز مدیریت')).to_be_visible()
+    expect(admin.get_by_role('navigation', name='منوی مدیریت آکادمی').get_by_role('link', name='مرکز مدیریت')).to_be_visible()
     admin.locator('.sa-mobile-menu summary').click()
     assert admin.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
     print('PASS: real Moodle navigation, native forms, profile cards, square dashboard cards, persisted dark mode and mobile layout.')

@@ -79,7 +79,7 @@ with sync_playwright() as runner:
     student = browser.new_page()
     sign_in(student, 'ci-unstarted', 'Ci-Test-Only!2026')
     student.goto(base + '/my/courses.php')
-    student.get_by_role('navigation', name='منوی اصلی').get_by_role('link', name='آزمون‌ها').click()
+    student.get_by_role('navigation', name='منوی فراگیر').get_by_role('link', name='آزمون‌ها').click()
     student.get_by_role('link', name='CI Media Course', exact=True).click()
     expect(student.get_by_role('link', name='CI Moodle Quiz')).to_be_visible()
     student.goto(origin + '/enrolrequests.php?' + urlencode({'id': other}))
