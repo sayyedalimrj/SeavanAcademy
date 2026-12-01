@@ -61,12 +61,21 @@ with sync_playwright() as runner:
     page.wait_for_url(lambda url: '/login/index.php' not in url)
     assert page.url.startswith(base + '/'), page.url
     page.goto(base + '/course/view.php?id=' + str(fixture['course']))
+    media_statuses = []
+    page.on('response', lambda response: media_statuses.append(response.status)
+            if response.request.resource_type == 'media' else None)
     page.locator('#region-main').get_by_role('link', name=re.compile('02 - Browser')).first.click()
     expect(page).to_have_url(re.compile(re.escape(base) + r'/local/seavanmedia/view\.php\?'))
     player = page.locator('#sam-player')
     expect(player).to_be_visible()
-    page.wait_for_function("""() => {
-        const video = document.querySelector('.sam-player-wrap video');
-        return video && Number.isFinite(video.duration) && video.duration > 0;
-    }""", timeout=25000)
+    try:
+        page.wait_for_function("""() => {
+            const video = document.querySelector('.sam-player-wrap video');
+            return video && Number.isFinite(video.duration) && video.duration > 0;
+        }""", timeout=25000)
+    except Exception as error:
+        raise AssertionError(f'Protected player could not load its video on {base}. Media responses: {media_statuses}') from error
+    assert 206 in media_statuses, media_statuses
+    source = page.locator('.sam-player-wrap video').evaluate('video => video.currentSrc')
+    assert page.evaluate("""async source => (await fetch(source, {headers: {Range: 'bytes=0-15'}})).status""", source) == 404
     print(f'PASS: login, cookie help, same-address course links and protected media via {base}.', flush=True)

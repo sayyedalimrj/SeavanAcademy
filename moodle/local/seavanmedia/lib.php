@@ -320,15 +320,26 @@ function sam_reject_protected_media(): never {
 
 /** Serve protected bytes only as a media subresource of the Academy player. */
 function sam_send_protected_media(int $courseid, string $file, string $variant, string $path, string $mime): void {
-    global $SESSION, $USER;
+    global $CFG, $SESSION, $USER;
     $expires = optional_param('until', 0, PARAM_INT);
     $ticket = optional_param('ticket', '', PARAM_ALPHANUM);
     $destination = str_starts_with($mime, 'audio/') ? 'audio' : 'video';
     $player = (new moodle_url('/local/seavanmedia/view.php'))->out(false);
     $referrer = explode('?', $_SERVER['HTTP_REFERER'] ?? '', 2)[0];
+    $fetchdestination = $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '';
+    $fetchsite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    $playerrequest = $fetchdestination === $destination && $fetchsite === 'same-origin';
+    if (!$playerrequest && !empty($CFG->seavanlanhttp) && $fetchdestination === '' && $fetchsite === '' &&
+            empty($_SERVER['HTTP_SEC_FETCH_MODE']) && !empty($_SERVER['HTTP_RANGE'])) {
+        // Browsers omit Fetch Metadata on plain LAN HTTP. Recognize documented media request headers there.
+        $encoding = preg_replace('/\s+/', '', strtolower($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''));
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        $playerrequest = $encoding === 'identity;q=1,*;q=0' ||
+            str_starts_with($accept, "$destination/") ||
+            ($encoding === 'identity' && str_starts_with($_SERVER['HTTP_USER_AGENT'] ?? '', 'AppleCoreMedia/'));
+    }
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' ||
-            ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== $destination ||
-            ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin' || $referrer !== $player ||
+            !$playerrequest || $referrer !== $player ||
             empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
             !hash_equals(hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
         sam_reject_protected_media();

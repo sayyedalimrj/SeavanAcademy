@@ -30,6 +30,7 @@ if (PHP_SAPI !== 'cli') {
 }
 $CFG->wwwroot = "http://$originip:$webport";
 $CFG->seavannative = true;
+$CFG->seavanlanhttp = !str_starts_with($originip, '127.');
 $CFG->dataroot = str_replace(chr(92), '/', $statepath) . '/data';
 $coursefolder = $settings['courseFolder'] === 'courses' ? dirname(__DIR__) . '/courses' : $settings['courseFolder'];
 $CFG->seavanmediaroots = ['main' => str_replace(chr(92), '/', $coursefolder)];
