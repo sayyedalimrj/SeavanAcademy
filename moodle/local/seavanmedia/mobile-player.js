@@ -112,6 +112,24 @@
             control('speed').textContent = rate + '×';
             control('speed').setAttribute('aria-label', 'سرعت پخش ' + rate + ' برابر');
         });
+        const captions = Array.from(video.textTracks).filter(track => ['subtitles', 'captions'].includes(track.kind));
+        if (captions.length) {
+            const label = document.createElement('label');
+            label.className = 'sam-mobile-captions';
+            const select = document.createElement('select');
+            select.append(new Option('خاموش', '-1'));
+            captions.forEach((track, index) => {
+                select.append(new Option(track.label || track.language, String(index)));
+            });
+            select.value = String(captions.findIndex(track => track.mode === 'showing'));
+            select.addEventListener('change', () => {
+                captions.forEach((track, index) => {
+                    track.mode = index === Number(select.value) ? 'showing' : 'disabled';
+                });
+            });
+            label.append('زیرنویس', select);
+            panel.append(label);
+        }
 
         if (deck.requestFullscreen || video.webkitEnterFullscreen) {
             control('fullscreen').addEventListener('click', () => {

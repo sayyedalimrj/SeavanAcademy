@@ -49,6 +49,7 @@ $mobile = $android || in_array(core_useragent::get_device_type(),
 $native = optional_param('native', (int)$mobile, PARAM_BOOL);
 $mobilecontrols = $mobile && $native && !optional_param('browsercontrols', false, PARAM_BOOL);
 if ($mobile) {
+    $PAGE->add_body_class('sam-phone-page');
     $PAGE->requires->css('/local/seavanmedia/mobile-player.css');
 }
 if ($mobilecontrols) {
@@ -184,7 +185,11 @@ if(in_array($f['kind'],['video','audio'],true)){
         'sam-watermark', ['aria-hidden' => 'true']) : '';
     if ($mobilecontrols && $f['kind'] === 'video') {
         $button = static function(string $action, string $label, string $icon): string {
-            return html_writer::tag('button', html_writer::span('', 'fa fa-' . $icon, ['aria-hidden' => 'true']),
+            $content = html_writer::span('', 'fa fa-' . $icon, ['aria-hidden' => 'true']);
+            if ($action === 'back' || $action === 'forward') {
+                $content .= html_writer::span('۱۰', 'sam-mobile-skip-amount', ['aria-hidden' => 'true']);
+            }
+            return html_writer::tag('button', $content,
                 ['type' => 'button', 'data-sam-control' => $action, 'aria-label' => $label, 'title' => $label]);
         };
         echo html_writer::start_div('sam-mobile-deck', ['data-sam-android' => $android ? '1' : '0']);
@@ -198,8 +203,8 @@ if(in_array($f['kind'],['video','audio'],true)){
             html_writer::tag('output', '۰۰:۰۰', ['data-sam-time' => 'duration']), 'sam-mobile-timeline');
         $speedbutton = html_writer::tag('button', '۱×', ['type' => 'button', 'data-sam-control' => 'speed', 'aria-label' => 'سرعت پخش']);
         echo html_writer::div(
-            $button('play', 'پخش ویدیو', 'play') . $button('back', '۱۰ ثانیه عقب', 'step-backward') .
-            $button('forward', '۱۰ ثانیه جلو', 'step-forward') .
+            $button('play', 'پخش ویدیو', 'play') . $button('back', '۱۰ ثانیه عقب', 'undo') .
+            $button('forward', '۱۰ ثانیه جلو', 'repeat') .
             html_writer::span('', 'sam-mobile-spacer') . $speedbutton .
             $button('mute', 'قطع صدا', 'volume-up') . $button('fullscreen', 'تمام‌صفحه', 'expand'), 'sam-mobile-controlrow');
         echo html_writer::div('', 'sam-mobile-buffering', ['data-sam-buffering' => '', 'role' => 'status', 'hidden' => 'hidden']);
