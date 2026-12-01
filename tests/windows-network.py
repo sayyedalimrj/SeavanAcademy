@@ -52,7 +52,7 @@ with sync_playwright() as runner:
 
     styles = page.locator('link[href*="/theme/styles.php"]').first
     request = page.request.get(styles.get_attribute('href'))
-    assert request.ok
+    assert request.ok, (request.status, request.url)
     assert 'http://127.0.0.1:' not in request.text()
 
     page.locator('#username').fill('admin')

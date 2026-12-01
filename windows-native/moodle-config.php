@@ -58,8 +58,10 @@ $CFG->scheduled_tasks = [
 unset($settings, $statepath, $coursefolder);
 require_once(__DIR__ . '/../moodle/lib/setup.php');
 
+// Moodle's early asset entry points use a partial setup without a database or login.
+$partialsetup = defined('ABORT_AFTER_CONFIG') && !defined('ABORT_AFTER_CONFIG_CANCEL');
 // Never serve the known first-login password from a LAN address.
-if ($originip !== '127.0.0.1' && !get_config('local_seavan', 'native_lan_ready')) {
+if (!$partialsetup && $originip !== '127.0.0.1' && !get_config('local_seavan', 'native_lan_ready')) {
     $administrator = get_admin();
     if (!$administrator || get_user_preferences('auth_forcepasswordchange', 0, $administrator) ||
             validate_internal_user_password($administrator, 'admin')) {
@@ -69,4 +71,4 @@ if ($originip !== '127.0.0.1' && !get_config('local_seavan', 'native_lan_ready')
     set_config('native_lan_ready', 1, 'local_seavan');
     unset($administrator);
 }
-unset($originip, $webport);
+unset($originip, $webport, $partialsetup);
