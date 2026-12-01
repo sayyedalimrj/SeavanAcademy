@@ -75,18 +75,16 @@ with sync_playwright() as playwright:
     admin.locator('.sa-mobile-menu summary').click()
     expect(admin.locator('.sa-mobile-menu').get_by_role('link', name='درخواست‌های عضویت')).to_be_visible()
     notifications(admin)
+    expect(admin.locator('.sa-mobile-menu')).not_to_have_attribute('open', '')
 
-    admin.goto(local + '/user/editadvanced.php?id=-1')
+    admin.goto(base + '/user/editadvanced.php?id=-1')
     form = admin.locator('form.mform')
     form.locator('#id_username').fill('MiXeD.Mobile')
     form.locator('#id_firstname').fill('Mobile')
     form.locator('#id_lastname').fill('Fixture')
     form.locator('#id_email').fill('mobile-fixture@example.invalid')
-    form.locator('#id_newpassword').evaluate("""field => {
-        field.value = 'abcdefgh';
-        field.dispatchEvent(new Event('input', {bubbles: true}));
-        field.dispatchEvent(new Event('change', {bubbles: true}));
-    }""")
+    form.locator('#fitem_id_newpassword [data-passwordunmask="edit"]').click()
+    form.locator('#id_newpassword').fill('abcdefgh')
     form.locator('#id_submitbutton').click()
     expect(admin).to_have_url(re.compile(r'/admin/user\.php'))
     newlearner = browser.new_page()

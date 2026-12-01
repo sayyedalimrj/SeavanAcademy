@@ -26,7 +26,11 @@
     max-height: calc(100dvh - var(--sa-topbar-height) - .75rem);
     z-index: 1051;
     border-radius: .75rem;
+    background: var(--sa-paper);
     box-shadow: var(--sa-shadow);
+}
+.sa-hub-requests .sa-hub-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 }
 .sa-workspace .sa-dashboard-lead a {
     background: var(--sa-accent);

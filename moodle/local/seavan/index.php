@@ -229,8 +229,12 @@ if ($view === 'manage') {
             }
         }
         if ($tiles !== '') {
+            $sectionclass = 'sa-hub-section sa-admin-panel sa-hub-' . $colour;
+            if ($heading === 'درخواست‌ها') {
+                $sectionclass .= ' sa-hub-requests';
+            }
             echo html_writer::tag('section', html_writer::tag('h2', s($heading), ['class' => 'sa-hub-title']) .
-                html_writer::div($tiles, 'sa-hub-grid'), ['class' => 'sa-hub-section sa-admin-panel sa-hub-' . $colour]);
+                html_writer::div($tiles, 'sa-hub-grid'), ['class' => $sectionclass]);
         }
     }
     echo html_writer::start_tag('details',['class'=>'sa-advanced']);
