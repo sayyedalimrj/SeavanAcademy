@@ -19,3 +19,4 @@ $string['brandaccent'] = 'رنگ تأکیدی';
 $string['customcolordesc'] = 'برای رنگ‌بندی سفارشی یک کد هگز بنویسید، مثل ‎#173559‎.';
 $string['inboxsearch'] = 'جست‌وجوی همکار و شروع گفت‌وگو';
 $string['inboxback'] = 'بازگشت به گفت‌وگوها';
+$string['cookieguide'] = 'راهنمای کوکی مرورگر';

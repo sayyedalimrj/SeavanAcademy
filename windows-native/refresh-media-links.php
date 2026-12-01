@@ -1,12 +1,12 @@
 <?php
-// Keep imported Moodle media activities usable if the local web port changes.
+// Migrate older imported links to the address currently used in the browser.
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 define('CLI_SCRIPT', true);
 require(__DIR__ . '/../moodle/config.php');
 
-if (get_config('local_seavanmedia', 'native_media_origin') === $CFG->wwwroot) {
+if (get_config('local_seavanmedia', 'native_media_origin') === 'relative-v1') {
     exit;
 }
 $sql = "SELECT u.id, u.externalurl, cm.course
@@ -19,7 +19,7 @@ foreach ($DB->get_records_sql($sql, ['module' => 'url', 'player' => 'seavanmedia
     if (!preg_match('~^http://127[.]0[.]0[.]1:[0-9]+(/local/seavanmedia/view[.]php\\?[^#]+)$~D', $activity->externalurl, $parts)) {
         continue;
     }
-    $updated = $CFG->wwwroot . $parts[1];
+    $updated = $parts[1];
     if ($updated !== $activity->externalurl) {
         $DB->set_field('url', 'externalurl', $updated, ['id' => $activity->id]);
         $changed[$activity->course] = true;
@@ -28,4 +28,4 @@ foreach ($DB->get_records_sql($sql, ['module' => 'url', 'player' => 'seavanmedia
 foreach (array_keys($changed) as $courseid) {
     rebuild_course_cache($courseid, true);
 }
-set_config('native_media_origin', $CFG->wwwroot, 'local_seavanmedia');
+set_config('native_media_origin', 'relative-v1', 'local_seavanmedia');

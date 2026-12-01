@@ -477,3 +477,30 @@
         clip-path: inset(50%);
     }
 }
+
+/* A compact native disclosure beside any language options on the sign-in form. */
+.sa-login-help {
+    margin-top: 1.15rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--sa-border);
+}
+.sa-login-cookie > summary {
+    width: fit-content;
+    max-width: 100%;
+    padding: .3rem .1rem;
+    color: var(--sa-link);
+    font-size: .82rem;
+    cursor: pointer;
+}
+.sa-login-cookie > summary:hover {
+    text-decoration: underline;
+}
+.sa-login-cookie-copy {
+    padding: .72rem .8rem;
+    margin-top: .3rem;
+    background: var(--sa-soft);
+    color: var(--sa-ink);
+    border-radius: .65rem;
+    overflow-wrap: anywhere;
+    font-size: .82rem;
+}

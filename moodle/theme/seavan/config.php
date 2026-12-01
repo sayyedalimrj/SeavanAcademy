@@ -179,6 +179,7 @@ $THEME->layouts = [
 $THEME->parents = ['boost'];
 $THEME->enable_dock = false;
 $THEME->extrascsscallback = 'theme_seavan_extra_scss';
+$THEME->csspostprocess = 'theme_seavan_css_postprocess';
 $THEME->prescsscallback = 'theme_seavan_pre_scss';
 $THEME->precompiledcsscallback = null;
 $THEME->yuicssmodules = array();

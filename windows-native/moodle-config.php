@@ -17,7 +17,19 @@ $CFG->dbuser = 'moodle';
 $CFG->dbpass = $settings['databasePassword'];
 $CFG->prefix = 'mdl_';
 $CFG->dboptions = ['dbpersist' => 0, 'dbport' => (int)($settings['databasePort'] ?? 9336), 'dbsocket' => '', 'dbcollation' => 'utf8mb4_unicode_ci'];
-$CFG->wwwroot = 'http://127.0.0.1:' . (int)($settings['webPort'] ?? 8080);
+$webport = (int)($settings['webPort'] ?? 8080);
+$originip = '127.0.0.1';
+if (PHP_SAPI !== 'cli') {
+    // Caddy supplies the accepted socket's address via FastCGI, never via a request header.
+    $originip = $_SERVER['SEAVAN_WEB_LOCAL_IP'] ?? '';
+    if (!filter_var($originip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ||
+            ($_SERVER['HTTP_HOST'] ?? '') !== "$originip:$webport") {
+        http_response_code(421);
+        exit('Open Seavan Academy using the IPv4 address and port shown by START.cmd.');
+    }
+}
+$CFG->wwwroot = "http://$originip:$webport";
+$CFG->seavannative = true;
 $CFG->dataroot = str_replace(chr(92), '/', $statepath) . '/data';
 $coursefolder = $settings['courseFolder'] === 'courses' ? dirname(__DIR__) . '/courses' : $settings['courseFolder'];
 $CFG->seavanmediaroots = ['main' => str_replace(chr(92), '/', $coursefolder)];
@@ -45,3 +57,16 @@ $CFG->scheduled_tasks = [
 ];
 unset($settings, $statepath, $coursefolder);
 require_once(__DIR__ . '/../moodle/lib/setup.php');
+
+// Never serve the known first-login password from a LAN address.
+if ($originip !== '127.0.0.1' && !get_config('local_seavan', 'native_lan_ready')) {
+    $administrator = get_admin();
+    if (!$administrator || get_user_preferences('auth_forcepasswordchange', 0, $administrator) ||
+            validate_internal_user_password($administrator, 'admin')) {
+        http_response_code(403);
+        exit('Finish the first administrator sign-in on the laptop using START.cmd, then open the LAN address again.');
+    }
+    set_config('native_lan_ready', 1, 'local_seavan');
+    unset($administrator);
+}
+unset($originip, $webport);

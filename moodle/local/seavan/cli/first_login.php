@@ -7,7 +7,8 @@ $admin = get_admin();
 if (!$admin) {
     throw new RuntimeException('No Moodle administrator found.');
 }
-$local = $CFG->wwwroot === 'http://127.0.0.1:8080' && getenv('SEAVAN_BIND_IP') === '127.0.0.1';
+$local = (!empty($CFG->seavannative) && PHP_SAPI === 'cli') ||
+    ($CFG->wwwroot === 'http://127.0.0.1:8080' && getenv('SEAVAN_BIND_IP') === '127.0.0.1');
 if (in_array('--initialize', $argv, true)) {
     if ($local && in_array('--if-needed', $argv, true) && get_config('local_seavan', 'localbootstrap')) {
         exit(0);

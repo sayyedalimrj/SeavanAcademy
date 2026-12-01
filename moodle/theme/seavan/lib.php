@@ -66,6 +66,12 @@ function theme_seavan_extra_scss($theme) {
     return $css . file_get_contents(__DIR__ . '/style/seavan.css') . file_get_contents(__DIR__ . '/style/academy.css')
         . file_get_contents(__DIR__ . '/style/refinements.css');
 }
+/** Keep cached stylesheet assets usable from each LAN address. */
+function theme_seavan_css_postprocess(string $css): string {
+    global $CFG;
+    return empty($CFG->seavannative) ? $css : str_replace($CFG->wwwroot . '/', '/', $css);
+}
+
 function theme_seavan_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     if ($context->contextlevel !== CONTEXT_SYSTEM || !in_array($filearea, ['fontregular','fontbold'], true)) {
         send_file_not_found();

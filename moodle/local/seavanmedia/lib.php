@@ -256,7 +256,7 @@ function local_seavanmedia_sync(?string $onlyid = null): array {
                 if (!$DB->record_exists('course_modules',['course'=>$course->id,'idnumber'=>'seavanmedia-player'])) {
                     add_moduleinfo((object)['modulename'=>'url','module'=>$module->id,'section'=>0,'visible'=>1,
                         'name'=>'مشاهده جلسات','cmidnumber'=>'seavanmedia-player','intro'=>'','introformat'=>FORMAT_HTML,
-                        'externalurl'=>(new moodle_url('/local/seavanmedia/view.php',['id'=>$course->id]))->out(false),
+                        'externalurl'=>sam_activity_target(new moodle_url('/local/seavanmedia/view.php',['id'=>$course->id])),
                         'display'=>RESOURCELIB_DISPLAY_OPEN,'groupmode'=>0,'completion'=>0],$course);
                 }
                 sam_sync_sections($course, $files, (int)$module->id);

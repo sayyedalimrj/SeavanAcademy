@@ -18,6 +18,12 @@ function sam_session_visibility(stdClass $course): array {
     return $visibility;
 }
 
+/** Keep portable Windows course activities on the address used by the learner. */
+function sam_activity_target(moodle_url $url): string {
+    global $CFG;
+    return empty($CFG->seavannative) ? $url->out(false) : $url->out_as_local_url(false);
+}
+
 /** Import the media as Moodle sections and URL activities pointing to protected playback. */
 function sam_sync_sections(stdClass $course, array $files, int $urlmodule): void {
     global $DB;
@@ -45,7 +51,7 @@ function sam_sync_sections(stdClass $course, array $files, int $urlmodule): void
         add_moduleinfo((object)[
             'modulename' => 'url', 'module' => $urlmodule, 'section' => $sections[$group], 'visible' => 1,
             'name' => core_text::substr($file['title'], 0, 255), 'cmidnumber' => $idnumber, 'description' => '',
-            'intro' => '', 'introformat' => FORMAT_HTML, 'externalurl' => $url->out(false),
+            'intro' => '', 'introformat' => FORMAT_HTML, 'externalurl' => sam_activity_target($url),
             'display' => RESOURCELIB_DISPLAY_OPEN, 'groupmode' => 0, 'completion' => 0,
         ], $course);
     }

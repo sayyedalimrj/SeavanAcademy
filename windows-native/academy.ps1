@@ -21,7 +21,6 @@ $ProcessFile = Join-Path $State 'processes.json'
 $Installed = Join-Path $State 'installed'
 $PhpIni = Join-Path $State 'php.ini'
 $env:SEAVAN_NATIVE_STATE = $State
-$env:SEAVAN_BIND_IP = '127.0.0.1'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Services = [ordered]@{}
@@ -231,10 +230,11 @@ function Find-OwnedServices {
     }
 }
 
-function Select-ServicePort([int]$Preferred, [int[]]$Alternatives, [int[]]$Assigned) {
+function Select-ServicePort([int]$Preferred, [int[]]$Alternatives, [int[]]$Assigned, [bool]$AllInterfaces) {
+    $address = if ($AllInterfaces) { [Net.IPAddress]::Any } else { [Net.IPAddress]::Loopback }
     foreach ($port in (@($Preferred) + $Alternatives | Select-Object -Unique)) {
         if ($port -in $Assigned) { continue }
-        $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $port)
+        $listener = [Net.Sockets.TcpListener]::new($address, $port)
         try {
             $listener.ExclusiveAddressUse = $true
             $listener.Start()
@@ -250,6 +250,53 @@ function Select-ServicePort([int]$Preferred, [int[]]$Alternatives, [int[]]$Assig
 
 function Get-WebAddress {
     return "http://127.0.0.1:$($Ports.web)"
+}
+
+function Enable-LanFirewall {
+    $caddy = [IO.Path]::GetFullPath((Get-Executable 'caddy'))
+    $port = $Ports.web
+    $stamp = Join-Path $State 'lan-firewall.txt'
+    $signature = "$caddy|$port"
+    if ((Test-Path -LiteralPath $stamp) -and ([IO.File]::ReadAllText($stamp) -eq $signature)) { return }
+    $helper = Join-Path $PSScriptRoot 'network-firewall.ps1'
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    try {
+        if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            & $helper -Program $caddy -Port $port
+        } elseif (!$NoBrowser) {
+            Write-Host 'Approve the Windows prompt to allow Seavan Academy on your local networks.'
+            $arguments = Quote-Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $helper, '-Program', $caddy, '-Port', [string]$port)
+            $elevated = Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait -PassThru
+            if ($elevated.ExitCode -ne 0) { throw 'Windows rejected the firewall rule.' }
+        } else {
+            return
+        }
+        Write-LocalText $stamp $signature
+    } catch {
+        Write-Warning 'Windows did not apply the LAN firewall rule. Local access still works. Run START.cmd again to retry.'
+    }
+}
+
+function Show-NetworkAddresses {
+    $connected = @(Get-NetIPInterface -AddressFamily IPv4 -ConnectionState Connected -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty InterfaceIndex)
+    $interfaces = @(Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '127.*' -and (!$connected.Count -or $_.InterfaceIndex -in $connected) } |
+        Sort-Object -Property InterfaceAlias, IPAddress)
+    $lines = @("On this laptop: $(Get-WebAddress)")
+    foreach ($interface in $interfaces) {
+        $lines += "http://$($interface.IPAddress):$($Ports.web)  [$($interface.InterfaceAlias)]"
+    }
+    if (!$interfaces.Count) { $lines += 'Connect the laptop to Wi-Fi, Ethernet or a hotspot to get a network address.' }
+    $summary = $lines -join [Environment]::NewLine
+    $path = Join-Path $State 'NETWORK-ADDRESSES.txt'
+    if ($script:NetworkSummary -ne $summary) {
+        $script:NetworkSummary = $summary
+        Write-LocalText $path ($summary + [Environment]::NewLine)
+        Write-Host 'Seavan Academy addresses:'
+        $lines | ForEach-Object { Write-Host "  $_" }
+        Write-Host "Address list: $path"
+    }
 }
 
 function Save-Settings($Settings) {
@@ -359,12 +406,17 @@ date.timezone=Asia/Tehran
     auto_https off
     persist_config off
 }
-$(Get-WebAddress) {
-    bind 127.0.0.1
+http://:$($Ports.web) {
+    bind 0.0.0.0
+    @offnetwork not remote_ip private_ranges 100.64.0.0/10 169.254.0.0/16
+    respond @offnetwork 403
+    @wronghost expression {http.request.hostport} != {http.request.local}
+    respond @wronghost 421
     root * "$webroot"
     @private path_regexp private (?i)(^|/)([.][^/]*|(?:cli|tests|vendor|fixtures|node_modules)(?:/|$)|(?:config[.]php|composer[.](?:json|lock)|phpunit[.]xml[.]dist)(?:/|$))
     respond @private 404
     php_fastcgi 127.0.0.1:$($Ports.php1) 127.0.0.1:$($Ports.php2) {
+        env SEAVAN_WEB_LOCAL_IP {http.request.local.host}
         lb_policy least_conn
         lb_try_duration 2s
         read_timeout 5m
@@ -392,6 +444,7 @@ function Start-Academy {
     Find-OwnedServices
     $running = @('db', 'php1', 'php2', 'web') | Where-Object { Get-OwnedProcess $_ }
     if (@($running).Count -eq 4 -and (Test-Path -LiteralPath $Installed)) {
+        Enable-LanFirewall
         Test-Web
         return
     }
@@ -416,7 +469,7 @@ function Start-Academy {
     $settingsChanged = $false
     foreach ($service in $PortSettings.Keys) {
         $previous = $Ports[$service]
-        $port = Select-ServicePort $previous $PortOptions[$service] $assigned
+        $port = Select-ServicePort $previous $PortOptions[$service] $assigned ($service -eq 'web')
         $Ports[$service] = $port
         $assigned += $port
         if ($port -ne $previous) {
@@ -470,11 +523,15 @@ function Start-Academy {
             Save-Settings $Config
         }
 
-        $releaseUpgrade = Join-Path $State 'windows-1.7.5-moodle-upgraded'
+        $releaseUpgrade = Join-Path $State 'windows-1.7.6-moodle-upgraded'
         if (!(Test-Path -LiteralPath $releaseUpgrade)) {
             Write-Host 'Updating Moodle calendar, messaging and the theme cache...'
             Invoke-MoodlePhp @("$Site/admin/cli/upgrade.php", '--non-interactive') 'Moodle upgrade'
-            Invoke-MoodlePhp @("$Site/local/seavan/cli/setup_academy_defaults.php") 'Academy calendar and messaging'
+            $academyDefaults = Join-Path $State 'windows-1.7.5-moodle-upgraded'
+            if (!(Test-Path -LiteralPath $academyDefaults)) {
+                Invoke-MoodlePhp @("$Site/local/seavan/cli/setup_academy_defaults.php") 'Academy calendar and messaging'
+                Write-LocalText $academyDefaults '1'
+            }
             Invoke-MoodlePhp @("$Site/admin/cli/purge_caches.php") 'Moodle theme cache refresh'
             Write-LocalText $releaseUpgrade '1'
         }
@@ -486,6 +543,7 @@ function Start-Academy {
             Start-OwnedProcess $name $phpCgi @('-c', $PhpIni, '-b', "127.0.0.1:$($Ports[$name])")
             Wait-LocalPort $name
         }
+        Enable-LanFirewall
         Start-OwnedProcess 'web' (Get-Executable 'caddy') @('run', '--config', "$State/Caddyfile", '--adapter', 'caddyfile')
         Wait-LocalPort 'web'
         Test-Web
@@ -507,6 +565,7 @@ function Start-Academy {
     }
 }
 
+$script:NetworkSummary = ''
 $Dependencies = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'dependencies.json') -Raw | ConvertFrom-Json
 if ($Action -in @('Status', 'Stop') -and !(Test-Path -LiteralPath $State)) {
     Write-Host 'Seavan Academy is stopped.'
@@ -530,7 +589,7 @@ try {
     }
     switch ($Action) {
         'Status' {
-            if (Get-OwnedProcess 'web') { Write-Host (Get-WebAddress) } else { Write-Host 'Seavan Academy is stopped.' }
+            if (Get-OwnedProcess 'web') { Show-NetworkAddresses } else { Write-Host 'Seavan Academy is stopped.' }
         }
         'Stop' { Stop-Academy; Write-Host 'Seavan Academy is stopped.' }
         'Sync' {
@@ -540,6 +599,7 @@ try {
         default {
             Start-Academy
             Write-Host "Seavan Academy is ready at $(Get-WebAddress)"
+            Show-NetworkAddresses
             if (!$NoBrowser) { Start-Process (Get-WebAddress) }
         }
     }
@@ -549,8 +609,13 @@ try {
 
 if ($Action -eq 'Run') {
     $nextCron = [DateTime]::UtcNow
+    $nextAddressRefresh = [DateTime]::UtcNow.AddSeconds(15)
     Write-Host 'Keep this window open. Use STOP.cmd to shut down.'
     while ((Get-OwnedProcess 'web') -and (Get-OwnedProcess 'db')) {
+        if ([DateTime]::UtcNow -ge $nextAddressRefresh) {
+            Show-NetworkAddresses
+            $nextAddressRefresh = [DateTime]::UtcNow.AddSeconds(15)
+        }
         if ([DateTime]::UtcNow -ge $nextCron -and !(Get-OwnedProcess 'cron')) {
             try {
                 $guard = [IO.File]::Open((Join-Path $State 'control.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
