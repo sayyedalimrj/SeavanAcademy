@@ -86,7 +86,7 @@ if(player){const controls=document.getElementById('sam-native-controls');if(cont
 function fallback(){
  if(started)return;
  original.classList.remove('video-js','vjs-big-play-centered');
- original.controls=true;
+ original.controls=!original.closest('.sam-mobile-ready');
  original.dataset.seavanEngine='native';
  bindPlayback(original,null);
 }

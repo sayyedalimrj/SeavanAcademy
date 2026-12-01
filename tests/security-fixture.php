@@ -63,10 +63,20 @@ if (count($parts) !== 3 || array_keys($parts[0]['files']) !== ['a', 'b'] ||
         array_keys($parts[1]['files']) !== ['c'] || $parts[1]['direct'] || !$parts[2]['direct']) {
     throw new RuntimeException('Incorrect multipart plan');
 }
+$mobilefixture = [];
+if ($phone = $DB->get_record('course', ['fullname' => 'Mobile Playback QA'])) {
+    $manual = $DB->get_record('enrol', ['courseid' => $phone->id, 'enrol' => 'manual']);
+    if (!$manual) {
+        $manual = $DB->get_record('enrol', ['id' => $plugin->add_instance($phone)], '*', MUST_EXIST);
+    }
+    $plugin->enrol_user($manual, $id, $role->id);
+    $phonefiles = local_seavanmedia_course_files($phone);
+    $mobilefixture = ['phonecourse' => $phone->id, 'phonefile' => array_key_first($phonefiles)];
+}
 echo json_encode([
     'course' => $c->id, 'key' => $key, 'other' => $other->id, 'otherkey' => $otherkey,
     'webmkey' => array_key_first(array_filter($files, static fn($file) => $file['mime'] === 'video/webm')),
     'seekkey' => array_key_first(array_filter($otherfiles, static fn($file) => $file['name'] === '02 - Seek.wav')),
     'otherrevision' => sam_bundle_revision($otherfiles),
     'otherfiles' => array_map(fn($file) => ['rel' => $file['rel'], 'group' => $file['group']], $otherfiles),
-]);
+] + $mobilefixture);

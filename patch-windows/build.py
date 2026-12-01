@@ -20,8 +20,9 @@ BASES = {
     '1.7.4': '29ee0582a0b421987720925b5857ba6af53d5180',
     '1.7.5': '9ef4bd64ffa2a95d33107db355899796fc210c20',
     '1.7.6': '5ba33d6b8312d94765c573518010c4f95898f582',
+    '1.7.7': 'f3b826f92cedc5014b39b00a41f05aaa07966bea',
 }
-FOLDER = 'SeavanAcademy_Patch_1.7.7'
+FOLDER = 'SeavanAcademy_Patch_1.7.8'
 FILES = tuple(subprocess.check_output([
     'git', 'diff', '--name-only', '--diff-filter=AM', BASES['1.2'], 'HEAD', '--',
     'moodle/course/view.php', 'moodle/user/editadvanced_form.php', 'moodle/calendar/classes/local/event/mappers/create_update_form_mapper.php',

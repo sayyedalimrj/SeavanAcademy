@@ -43,6 +43,17 @@ $PAGE->set_context($ctx);$PAGE->set_course($course);
 $PAGE->set_url(new moodle_url('/local/seavanmedia/view.php',['id'=>$id,'file'=>$key]));
 $PAGE->set_pagelayout(($CFG->theme ?? '') === 'seavan' ? 'seavanworkspace' : 'standard');$PAGE->add_body_class('seavan-workspace');$PAGE->set_title(format_string($course->fullname));$PAGE->set_heading(format_string($course->fullname));
 $PAGE->requires->css('/local/seavanmedia/style.css');
+$android = !empty($CFG->seavannative) && preg_match('~\bAndroid\b~i', $_SERVER['HTTP_USER_AGENT'] ?? '');
+$mobile = $android || in_array(core_useragent::get_device_type(),
+    [core_useragent::DEVICETYPE_MOBILE, core_useragent::DEVICETYPE_TABLET], true);
+$native = optional_param('native', (int)$mobile, PARAM_BOOL);
+$mobilecontrols = $mobile && $native && !optional_param('browsercontrols', false, PARAM_BOOL);
+if ($mobile) {
+    $PAGE->requires->css('/local/seavanmedia/mobile-player.css');
+}
+if ($mobilecontrols) {
+    $PAGE->requires->js(new moodle_url('/local/seavanmedia/mobile-player.js'));
+}
 $PAGE->requires->js_call_amd('local_seavanmedia/player','init');
 $PAGE->requires->js(new moodle_url('/local/seavanmedia/checkpoint.js'));
 $protected = !empty($CFG->seavanprotectedmedia);
@@ -57,10 +68,14 @@ $fmt=fn($s)=>gmdate($s>=3600?'H:i:s':'i:s',(int)$s);
 $videos=array_filter($files,fn($f)=>in_array($f['kind'],['video','audio'],true));
 $done=count(array_filter($videos,fn($f)=>($history[$f['key']]->percent??0)>=95));
 echo $OUTPUT->header();
-echo html_writer::start_div('sam');
+echo html_writer::start_div($mobile ? 'sam sam-phone' : 'sam');
 echo html_writer::start_div('sam-coursehead');
 echo html_writer::div(html_writer::link(new moodle_url('/course/index.php'),'بازگشت به کتابخانه'),'sam-crumb');
 echo html_writer::tag('h1',format_string($course->fullname),['class'=>'sam-course-title']);
+if ($mobile) {
+    echo html_writer::start_tag('details', ['class' => 'sam-course-menu']);
+    echo html_writer::tag('summary', 'ابزارهای دوره', ['class' => 'sam-course-menu-toggle']);
+}
 echo html_writer::start_div('sam-course-actions');
 echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' => $id]), 'آزمون‌های دوره', ['class' => 'btn btn-outline-primary']);
 echo html_writer::link(new moodle_url('/local/seavanmedia/quizzes.php', ['id' => $id, 'evaluation' => 1]),
@@ -82,6 +97,9 @@ if (has_capability('moodle/course:manageactivities', $ctx)) {
     }
 }
 echo html_writer::end_div();
+if ($mobile) {
+    echo html_writer::end_tag('details');
+}
 echo html_writer::end_div();
 if(!$files){echo html_writer::div('فایل‌های این دوره هنوز در مسیر سرور در دسترس نیستند.','alert alert-info');echo html_writer::end_div();echo $OUTPUT->footer();exit;}
 $f=$files[$key];$p=$history[$key]??null;$meta=sam_metadata($id,$key);
@@ -126,8 +144,6 @@ if(in_array($f['kind'],['video','audio'],true)){
     $attrs['class']='sam-native-media';
     $attrs['data-kind']=$f['kind'];
     $attrs['data-download-allowed'] = $downloadallowed ? '1' : '0';
-    $mobile = in_array(core_useragent::get_device_type(), [core_useragent::DEVICETYPE_MOBILE, core_useragent::DEVICETYPE_TABLET], true);
-    $native = optional_param('native', (int)$mobile, PARAM_BOOL);
     $attrs['data-native']=$native?'1':'0';
     $attrs['data-mime']=$f['mime'];
     $attrs['data-language-url']=(new moodle_url('/media/player/videojs/videojs/lang/fa.json'))->out(false);
@@ -144,7 +160,7 @@ if(in_array($f['kind'],['video','audio'],true)){
     if ($protected) {
         $attrs['controlslist'] = 'nodownload noremoteplayback';
         $attrs['disablepictureinpicture'] = 'disablepictureinpicture';
-        $sourceurl = sam_playback_url($sourceurl, $id, $key, $variant);
+        $sourceurl = sam_playback_url($sourceurl, $id, $key, $variant, (bool)$android);
     }
     $sources = html_writer::empty_tag('source', ['src' => $sourceurl->out(false), 'type' => $variant === 'original' ? $f['mime'] : 'video/mp4']);
     // Match WebVTT sidecars by exact stem and optional language suffix.
@@ -166,7 +182,33 @@ if(in_array($f['kind'],['video','audio'],true)){
     $watermark = $protected && $f['kind'] === 'video' ? html_writer::div(
         'پخش آموزشی · ' . s(fullname($USER)) . ' · ' . s(userdate(time(), '%Y/%m/%d')),
         'sam-watermark', ['aria-hidden' => 'true']) : '';
-    echo html_writer::div(html_writer::tag($f['kind'], $sources . 'مرورگر شما از این نوع رسانه پشتیبانی نمی‌کند.', $attrs) . $watermark, 'sam-player-wrap');
+    if ($mobilecontrols && $f['kind'] === 'video') {
+        $button = static function(string $action, string $label, string $icon): string {
+            return html_writer::tag('button', html_writer::span('', 'fa fa-' . $icon, ['aria-hidden' => 'true']),
+                ['type' => 'button', 'data-sam-control' => $action, 'aria-label' => $label, 'title' => $label]);
+        };
+        echo html_writer::start_div('sam-mobile-deck', ['data-sam-android' => $android ? '1' : '0']);
+        $play = html_writer::div($button('play-large', 'پخش ویدیو', 'play'), 'sam-mobile-overlay', ['hidden' => 'hidden']);
+        echo html_writer::div(html_writer::tag('video', $sources, $attrs) . $watermark . $play, 'sam-player-wrap');
+        echo html_writer::start_div('sam-mobile-controls', ['hidden' => 'hidden']);
+        echo html_writer::div(
+            html_writer::tag('output', '۰۰:۰۰', ['data-sam-time' => 'position']) .
+            html_writer::empty_tag('input', ['type' => 'range', 'min' => 0, 'max' => 0, 'step' => '.1', 'value' => 0,
+                'data-sam-seek' => '', 'aria-label' => 'زمان پخش', 'disabled' => 'disabled']) .
+            html_writer::tag('output', '۰۰:۰۰', ['data-sam-time' => 'duration']), 'sam-mobile-timeline');
+        $speedbutton = html_writer::tag('button', '۱×', ['type' => 'button', 'data-sam-control' => 'speed', 'aria-label' => 'سرعت پخش']);
+        echo html_writer::div(
+            $button('play', 'پخش ویدیو', 'play') . $button('back', '۱۰ ثانیه عقب', 'step-backward') .
+            $button('forward', '۱۰ ثانیه جلو', 'step-forward') .
+            html_writer::span('', 'sam-mobile-spacer') . $speedbutton .
+            $button('mute', 'قطع صدا', 'volume-up') . $button('fullscreen', 'تمام‌صفحه', 'expand'), 'sam-mobile-controlrow');
+        echo html_writer::div('', 'sam-mobile-buffering', ['data-sam-buffering' => '', 'role' => 'status', 'hidden' => 'hidden']);
+        echo html_writer::end_div();
+        echo html_writer::end_div();
+    } else {
+        echo html_writer::div(html_writer::tag($f['kind'], $sources . 'مرورگر شما از این نوع رسانه پشتیبانی نمی‌کند.', $attrs) . $watermark,
+            'sam-player-wrap');
+    }
     $reload = new moodle_url($PAGE->url, ['native' => 1, 'quality' => $useLow ? 'low' : 'default']);
     $help = html_writer::span('', '', ['data-sam-error-text' => '']) . ' ' .
         html_writer::link($reload, 'بارگذاری دوباره', ['class' => 'btn btn-sm btn-outline-primary']);
@@ -178,7 +220,7 @@ if(in_array($f['kind'],['video','audio'],true)){
     echo html_writer::tag('button','۱۰ ثانیه جلو',['id'=>'sam-forward','type'=>'button','class'=>'btn btn-outline-primary']);
     if($p&&$p->position>3){echo html_writer::tag('button','از ابتدا',['id'=>'sam-restart','type'=>'button','class'=>'btn btn-outline-secondary']);}
     echo html_writer::end_div();
-    echo html_writer::div('بخش‌های مشاهده‌شده: '.html_writer::tag('strong',$digits($p->percent??0).'٪',['id'=>'sam-percent']).' — '.html_writer::tag('span','ذخیره خودکار',['id'=>'sam-state','role'=>'status']),'sam-muted');
+    echo html_writer::div('بخش‌های مشاهده‌شده: '.html_writer::tag('strong',$digits($p->percent??0).'٪',['id'=>'sam-percent']).' — '.html_writer::tag('span','ذخیره خودکار',['id'=>'sam-state','role'=>'status']),'sam-muted sam-watch-status');
     echo $checkpointpanel;
     echo html_writer::div('', 'sam-watched-track',['id'=>'sam-watched-track','role'=>'img','aria-label'=>'بازه‌های مشاهده‌شده فیلم']);
 
@@ -187,6 +229,9 @@ if(in_array($f['kind'],['video','audio'],true)){
     echo html_writer::tag('iframe','',['src'=>local_seavanmedia_url($id,$key)->out(false),'class'=>'sam-pdf','title'=>s($f['title']),'loading'=>'lazy']);
 }else{echo html_writer::div($downloadallowed ? 'این فایل برای دانلود آماده است.' : 'دریافت این پیوست در این دوره غیرفعال است.', 'sam-muted');}
 echo html_writer::start_div('sam-tools sam-filetools');
+if ($mobile) {
+    echo html_writer::link('#sam-lessons', 'فهرست جلسات', ['class' => 'btn btn-outline-primary sam-jump-lessons']);
+}
 if ($downloadallowed) {
     echo html_writer::link(local_seavanmedia_url($id, $key, true), 'دانلود این فایل', ['class' => 'btn btn-outline-primary']);
 }
@@ -198,7 +243,12 @@ echo html_writer::start_tag('details',['class'=>'sa-advanced sam-extras']);
 echo html_writer::tag('summary','امکانات جلسه');
 if(in_array($f['kind'],['video','audio'],true)){
     echo html_writer::tag('label',html_writer::empty_tag('input',['type'=>'checkbox','id'=>'sam-autonext']).' رفتن خودکار به جلسه بعدی',['class'=>'sam-muted sam-autonext']);
-    echo html_writer::link(new moodle_url('/local/seavanmedia/view.php',['id'=>$id,'file'=>$key,'native'=>$native?0:1]),$native?'پلیر حرفه‌ای':'در صورت مشکل: پلیر ساده',['class'=>'sam-muted']);
+    if ($mobile) {
+        $switch = new moodle_url($PAGE->url, ['native' => 1, 'browsercontrols' => (int)$mobilecontrols]);
+        echo html_writer::link($switch, $mobilecontrols ? 'کنترل‌های خود مرورگر' : 'پلیر آکادمی', ['class' => 'sam-muted']);
+    } else {
+        echo html_writer::link(new moodle_url('/local/seavanmedia/view.php',['id'=>$id,'file'=>$key,'native'=>$native?0:1]),$native?'پلیر حرفه‌ای':'در صورت مشکل: پلیر ساده',['class'=>'sam-muted']);
+    }
 }
 echo $OUTPUT->single_button(new moodle_url('/local/seavanmedia/personal.php',['id'=>$id,'file'=>$key,'action'=>'favorite','sesskey'=>sesskey()]),get_user_preferences('seavanmedia_fav_'.$id,0)?'حذف از علاقه‌مندی‌ها':'افزودن به علاقه‌مندی‌ها','post');
 echo html_writer::start_tag('form',['method'=>'post','action'=>(new moodle_url('/local/seavanmedia/personal.php'))->out(false),'class'=>'sam-note-form']);
@@ -221,7 +271,7 @@ if($transcript){
     echo html_writer::end_tag('details');
 }
 echo html_writer::end_div();
-echo html_writer::start_div('sam-side');
+echo html_writer::start_div('sam-side', ['id' => 'sam-lessons']);
 echo html_writer::start_div('sam-side-header');
 echo html_writer::tag('h3','محتوای دوره');
 echo html_writer::tag('span',$digits($done).' از '.$digits(count($videos)).' جلسه دیده‌شده',['class'=>'sam-muted']);

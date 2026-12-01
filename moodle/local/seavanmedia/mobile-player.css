@@ -1,0 +1,141 @@
+/* Phone lesson workspace, using the site's selected palette. */
+.sam-phone {
+    --sam-surface: var(--sa-paper, #fff);
+    --sam-text: var(--sa-ink, #172945);
+    --sam-muted: var(--sa-muted, #506079);
+    --sam-border: var(--sa-border, #d8e1ee);
+    --sam-accent: var(--sa-accent, #fcaf17);
+    color: var(--sam-text);
+}
+.sam-phone .sam-crumb,
+.sam-phone .sam-muted {
+    color: var(--sam-muted);
+}
+.sam-phone .sam-coursehead {
+    display: block;
+    margin-bottom: 1rem;
+    padding-bottom: .85rem;
+    border-bottom: 1px solid var(--sam-border);
+}
+.sam-phone .sam-course-title {
+    font-size: clamp(1.05rem, 4vw, 1.45rem);
+    line-height: 1.55;
+    margin-block: .2rem .55rem;
+}
+.sam-phone .sam-course-menu-toggle {
+    width: fit-content;
+    padding: .5rem .7rem;
+    border-radius: .65rem;
+    border: 1px solid var(--sam-border);
+    background: var(--sam-surface);
+    font-size: .79rem;
+    cursor: pointer;
+}
+.sam-phone .sam-course-menu .sam-course-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    width: 100%;
+    margin-top: .5rem;
+    gap: .45rem;
+}
+.sam-phone .sam-course-actions .btn { font-size: .78rem; min-height: 44px; align-content: center; }
+.sam-phone .sam-lesson-heading { padding-inline: .12rem; }
+.sam-phone .sam-title { font-size: clamp(1.14rem, 4.8vw, 1.55rem); line-height: 1.6; }
+.sam-phone .sam-group { margin: .15rem 0 .75rem; }
+.sam-mobile-deck {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: .95rem;
+    border: 1px solid #293d5c;
+    background: #101b2c;
+    color: #f5f8ff;
+    box-shadow: 0 .5rem 1.75rem #101b2c26;
+}
+.sam-mobile-deck .sam-player-wrap { border-radius: 0; box-shadow: none; }
+.sam-mobile-deck video { width: 100%; background: #080f1c; }
+.sam-mobile-deck:fullscreen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 0;
+    border-radius: 0;
+}
+.sam-mobile-deck:fullscreen .sam-player-wrap { flex: 1; min-height: 0; display: grid; }
+.sam-mobile-deck:fullscreen video { height: 100%; min-height: 0; aspect-ratio: auto; }
+.sam-mobile-deck [hidden] { display: none !important; }
+.sam-mobile-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.sam-mobile-overlay button {
+    pointer-events: auto;
+    border: 0;
+    border-radius: 100%;
+    width: 3.75rem;
+    height: 3.75rem;
+    font-size: 1.28rem;
+    color: #172436;
+    background: var(--sam-accent);
+    box-shadow: 0 .25rem 1.25rem #0007;
+}
+.sam-mobile-overlay button .fa { transform: translateX(1px); }
+.sam-mobile-controls { padding: .28rem .52rem .45rem; }
+.sam-mobile-timeline {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .45rem;
+    direction: ltr;
+    padding-inline: .25rem;
+    font-size: .74rem;
+    color: #c6d6ef;
+    font-variant-numeric: tabular-nums;
+}
+.sam-mobile-timeline input {
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--sam-accent);
+}
+.sam-mobile-timeline input:disabled { opacity: .46; cursor: default; }
+.sam-mobile-controlrow { display: flex; align-items: center; gap: .05rem; direction: ltr; }
+.sam-mobile-controlrow button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: .58rem;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: .92rem;
+    background: transparent;
+    color: #e6effc;
+}
+.sam-mobile-controlrow [data-sam-control="play"] { color: var(--sam-accent); font-size: 1.05rem; }
+.sam-mobile-controlrow button:active { background: #2c4264; }
+.sam-mobile-deck button:focus-visible,
+.sam-mobile-deck input:focus-visible { outline: 2px solid var(--sam-accent); outline-offset: -2px; }
+.sam-mobile-spacer { flex: 1; }
+.sam-mobile-buffering { font-size: .78rem; padding: 0 .25rem .4rem; text-align: center; color: #c6d6ef; }
+.sam-phone:has(.sam-mobile-ready) #sam-native-controls { display: none; }
+.sam-phone .sam-filetools { display: flex; gap: .45rem; margin-block: .45rem .65rem; }
+.sam-phone .sam-filetools .btn { flex: 1 1 auto; min-height: 44px; align-content: center; font-size: .8rem; }
+.sam-phone .sam-side {
+    scroll-margin-top: calc(var(--sa-topbar-height, 3.85rem) + .75rem);
+    padding: .8rem;
+    border-color: var(--sam-border);
+    background: var(--sam-surface);
+}
+.sam-phone .sam-side-header { padding: .05rem .1rem .75rem; }
+.sam-phone .sam-side-header h3 { font-size: 1rem; color: var(--sam-text); }
+.sam-phone .sam-chapter { margin-inline: 0; border-color: var(--sam-border); }
+.sam-phone .sam-lesson { min-height: 47px; font-size: .8rem; }
+.sam-phone .sam-playback-error { padding: .75rem; border-inline-start: .22rem solid var(--sam-accent); background: var(--sam-surface); border-radius: .55rem; }
+@media (max-width: 850px) {
+    .sam-phone .sam-layout { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+    .sam-phone .sam-main { display: contents; }
+    .sam-phone .sam-side { margin-block: .25rem .55rem; }
+    .sam-phone .sam-extras, .sam-phone .sam-transcript { order: 2; }
+}
+@media (max-width: 350px) {
+    .sam-mobile-controls { padding-inline: .22rem; }
+    .sam-mobile-controlrow button { min-width: 40px; }
+}

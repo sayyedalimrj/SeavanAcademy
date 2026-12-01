@@ -278,20 +278,25 @@ function local_seavanmedia_url(int $courseid,string $file='',bool $download=fals
     }
     return new moodle_url('/local/seavanmedia/file.php',$params);
 }
-/** Issue a short-lived media ticket bound to the current Moodle login and the selected file. */
-function sam_playback_url(moodle_url $url, int $courseid, string $file, string $variant): moodle_url {
+/** Issue a short-lived media ticket bound to the current Moodle login, file and playback mode. */
+function sam_playback_url(moodle_url $url, int $courseid, string $file, string $variant, bool $android = false): moodle_url {
     global $CFG, $SESSION, $USER;
     if (empty($CFG->seavanprotectedmedia)) {
         return $url;
     }
     $SESSION->seavanplaybacksecret ??= bin2hex(random_bytes(32));
     $expires = time() + 8 * HOURSECS;
-    $ticket = hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret);
-    return new moodle_url($url, ['until' => $expires, 'ticket' => $ticket]);
+    $scope = "$USER->id:$courseid:$file:$variant:$expires" . ($android ? ':android' : '');
+    $ticket = hash_hmac('sha256', $scope, $SESSION->seavanplaybacksecret);
+    $params = ['until' => $expires, 'ticket' => $ticket];
+    if ($android) {
+        $params['android'] = 1;
+    }
+    return new moodle_url($url, $params);
 }
 
-/** Resolve exactly one HTTP byte range and limit transmission per request. */
-function sam_protected_byte_range(string $header, int $size): ?array {
+/** Resolve a single HTTP range, optionally bounding clients that support sequential smaller requests. */
+function sam_protected_byte_range(string $header, int $size, ?int $limit = 8 * 1024 * 1024): ?array {
     if ($size < 1 || !preg_match('/\Abytes=([0-9]{0,19})-([0-9]{0,19})\z/', $header, $parts) ||
             ($parts[1] === '' && $parts[2] === '')) {
         return null;
@@ -306,7 +311,7 @@ function sam_protected_byte_range(string $header, int $size): ?array {
     if ($start > $end) {
         return null;
     }
-    return [$header, $start, $start + min($end - $start, 8 * 1024 * 1024 - 1)];
+    return [$header, $start, $limit === null ? $end : min($end, $start + $limit - 1)];
 }
 
 /** Reject an unsolicited media request without rendering a Moodle page into the stream. */
@@ -323,14 +328,38 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
     global $CFG, $SESSION, $USER;
     $expires = optional_param('until', 0, PARAM_INT);
     $ticket = optional_param('ticket', '', PARAM_ALPHANUM);
+    $android = optional_param('android', false, PARAM_BOOL);
+    $scope = "$USER->id:$courseid:$file:$variant:$expires" . ($android ? ':android' : '');
+    if (empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
+            !hash_equals(hash_hmac('sha256', $scope, $SESSION->seavanplaybacksecret), $ticket)) {
+        sam_reject_protected_media();
+    }
     $destination = str_starts_with($mime, 'audio/') ? 'audio' : 'video';
     $player = (new moodle_url('/local/seavanmedia/view.php'))->out(false);
     $referrer = explode('?', $_SERVER['HTTP_REFERER'] ?? '', 2)[0];
     $fetchdestination = $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '';
     $fetchsite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    $fetchmode = $_SERVER['HTTP_SEC_FETCH_MODE'] ?? '';
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    $rangeheader = trim($_SERVER['HTTP_RANGE'] ?? '');
     $sameplayer = $referrer === $player;
     $playerrequest = $sameplayer && $fetchdestination === $destination && $fetchsite === 'same-origin';
-    if (!$playerrequest && !empty($CFG->seavanlanhttp) && in_array($fetchdestination, ['', $destination], true) &&
+    if ($android) {
+        // Android may delegate playback to a native HTTP client, including metadata probes and open-ended ranges.
+        $agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        $delegated = preg_match('~^stagefright|^Dalvik/~i', $agent);
+        $nativeclient = preg_match('~Android|stagefright|Dalvik~i', $agent) && $referrer === '' && $rangeheader !== '';
+        $diagnostic = $method === 'HEAD' && $sameplayer && $fetchdestination === 'empty';
+        $initialmedia = $fetchdestination === $destination || str_starts_with($accept, "$destination/") || $delegated;
+        $playerrequest = ($sameplayer || $nativeclient || ($delegated && $referrer === '')) &&
+            ($diagnostic || in_array($fetchdestination, ['', $destination], true)) &&
+            ($method === 'HEAD' || $rangeheader !== '' || $initialmedia) &&
+            in_array($fetchsite, ['', 'same-origin'], true) &&
+            in_array($fetchmode, ['', 'no-cors', 'cors', 'same-origin'], true) &&
+            !str_contains($accept, 'text/html');
+    }
+    if (!$android && !$playerrequest && !empty($CFG->seavanlanhttp) && in_array($fetchdestination, ['', $destination], true) &&
             in_array($fetchsite, ['', 'same-origin'], true) &&
             in_array($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '', ['', 'no-cors', 'cors'], true) && !empty($_SERVER['HTTP_RANGE'])) {
         // Plain LAN HTTP often has no Fetch Metadata. WebKit can also delegate playback to a native process.
@@ -347,10 +376,7 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
                 ($webkit && $uncompressed && $mediaaccept))) ||
             ($applemedia && $uncompressed && $mediaaccept && ($sameplayer || $referrer === ''));
     }
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' ||
-            !$playerrequest ||
-            empty($SESSION->seavanplaybacksecret) || $expires <= time() ||
-            !hash_equals(hash_hmac('sha256', "$USER->id:$courseid:$file:$variant:$expires", $SESSION->seavanplaybacksecret), $ticket)) {
+    if (!$playerrequest || ($method !== 'GET' && !($android && $method === 'HEAD'))) {
         sam_reject_protected_media();
     }
 
@@ -364,13 +390,28 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
         sam_reject_protected_media();
     }
     $size = $stat['size'];
-    $range = sam_protected_byte_range($_SERVER['HTTP_RANGE'] ?? '', $size);
+    $range = sam_protected_byte_range($rangeheader, $size, $android ? null : 8 * 1024 * 1024);
     \core\session\manager::write_close();
     header('Cache-Control: private, no-store');
     header('Referrer-Policy: no-referrer');
     header('Cross-Origin-Resource-Policy: same-origin');
     header('X-Content-Type-Options: nosniff');
     header('Accept-Ranges: bytes');
+    if ($android && $rangeheader === '') {
+        // A metadata-only HEAD or an ordinary media GET may precede the native client's first range.
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . $size);
+        header('Content-Disposition: inline');
+        if ($method === 'GET') {
+            ini_set('zlib.output_compression', 'Off');
+            while (ob_get_level() && @ob_end_flush()) {
+                // Release PHP output buffers before streaming file bytes.
+            }
+            fpassthru($handle);
+        }
+        fclose($handle);
+        exit;
+    }
     if (!$range) {
         fclose($handle);
         http_response_code(416);
@@ -379,6 +420,14 @@ function sam_send_protected_media(int $courseid, string $file, string $variant, 
         exit;
     }
     header('Content-Disposition: inline');
+    if ($method === 'HEAD') {
+        http_response_code(206);
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . ($range[2] - $range[1] + 1));
+        header('Content-Range: bytes ' . $range[1] . '-' . $range[2] . '/' . $size);
+        fclose($handle);
+        exit;
+    }
     byteserving_send_file($handle, $mime, [$range], $size);
     exit;
 }
