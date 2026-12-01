@@ -73,9 +73,10 @@ const playbackError=()=>{
  if(status)status.textContent='پخش ناموفق';
 };
 v.addEventListener('error',playbackError);
+v.querySelector('source:last-of-type')?.addEventListener('error',playbackError);
 v.addEventListener('loadedmetadata',()=>{if(notice)notice.hidden=true;});
 if(player)player.on('error',playbackError);
-if(v.error)playbackError();
+if(v.error||v.networkState===HTMLMediaElement.NETWORK_NO_SOURCE)playbackError();
 const speed=document.getElementById('sam-speed');if(speed){let r=store.get('seavan-media-speed');if(r&&[...speed.options].some(o=>o.value===r))speed.value=r;v.playbackRate=+speed.value;speed.addEventListener('change',()=>{v.playbackRate=+speed.value;});}
 v.addEventListener('ratechange',()=>{store.set('seavan-media-speed',String(v.playbackRate));if(speed&&[...speed.options].some(o=>o.value===String(v.playbackRate)))speed.value=String(v.playbackRate);});
 if(player){const controls=document.getElementById('sam-native-controls');if(controls){for(const el of controls.children){if(el.id!=='sam-restart')el.hidden=true;}if(!document.getElementById('sam-restart'))controls.hidden=true;}}
